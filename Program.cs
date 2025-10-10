@@ -14,9 +14,12 @@ using AspNet.Security.OAuth.GitHub;
 var builder = WebApplication.CreateBuilder(args);
 
 // ================================================================
-// 🚀 RENDER.COM COMPATIBILITY - Added for deployment
+// 🚀 RENDER.COM COMPATIBILITY - Conditional for deployment only
 // ================================================================
-builder.WebHost.UseUrls("http://0.0.0.0:10000");
+if (!builder.Environment.IsDevelopment())
+{
+    builder.WebHost.UseUrls("http://0.0.0.0:10000");
+}
 
 // ================================================================
 // 1️⃣ Add Razor Pages and Blazor Server
@@ -56,16 +59,6 @@ builder.Services.AddAuthentication()
         options.ClientSecret = cfg["ClientSecret"];
         options.SaveTokens = true;
         options.CallbackPath = "/signin-google";
-        
-        // 🚀 OAuth Callback URL configuration for production
-        if (!builder.Environment.IsDevelopment())
-        {
-            var baseUrl = builder.Configuration["Application:BaseUrl"];
-            if (!string.IsNullOrEmpty(baseUrl))
-            {
-                options.AuthorizationEndpoint += $"?redirect_uri={Uri.EscapeDataString($"{baseUrl}/signin-google")}";
-            }
-        }
     })
     .AddGitHub(options =>
     {
@@ -75,16 +68,6 @@ builder.Services.AddAuthentication()
         options.CallbackPath = "/signin-github";
         options.Scope.Add("user:email");
         options.SaveTokens = true;
-        
-        // 🚀 OAuth Callback URL configuration for production
-        if (!builder.Environment.IsDevelopment())
-        {
-            var baseUrl = builder.Configuration["Application:BaseUrl"];
-            if (!string.IsNullOrEmpty(baseUrl))
-            {
-                options.AuthorizationEndpoint += $"?redirect_uri={Uri.EscapeDataString($"{baseUrl}/signin-github")}";
-            }
-        }
     });
 
 // ================================================================
@@ -95,10 +78,13 @@ builder.Services.AddScoped<AccountService>();
 // ================================================================
 // 🚀 RENDER.COM OPTIMIZATION - Memory limits for free tier
 // ================================================================
-builder.WebHost.ConfigureKestrel(serverOptions => 
+if (!builder.Environment.IsDevelopment())
 {
-    serverOptions.Limits.MaxRequestBodySize = 10485760; // 10MB
-});
+    builder.WebHost.ConfigureKestrel(serverOptions => 
+    {
+        serverOptions.Limits.MaxRequestBodySize = 10485760; // 10MB
+    });
+}
 
 var app = builder.Build();
 
