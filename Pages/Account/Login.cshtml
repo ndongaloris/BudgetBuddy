@@ -447,16 +447,15 @@
                 </div>
                 
                 <div class="social-buttons">
-                    <a asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-provider="Google" class="btn-social google-btn">
-                        <i class="fab fa-google"></i>
-                        Login with Google
+                    <a href="/Account/ExternalLogin?provider=Google&returnUrl=@Model.ReturnUrl" class="btn-social google-btn">
+                        <i class="fab fa-google"></i> Login with Google
                     </a>
                     
-                    <a asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-provider="GitHub" class="btn-social github-btn">
-                        <i class="fab fa-github"></i>
-                        Login with GitHub
-                    </a>
-                </div>
+                    <a href="/Account/ExternalLogin?provider=GitHub&returnUrl=@Model.ReturnUrl" class="btn-social github-btn">
+                            <i class="fab fa-github"></i> Login with GitHub
+                        </a>
+                    </div>
+
             </div>
         </div>
     </div>

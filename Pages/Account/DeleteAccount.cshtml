@@ -1,0 +1,175 @@
+@page
+@model BudgetBuddy.Pages.Account.DeleteAccountModel
+@{
+    ViewData["Title"] = "Delete Account";
+    Layout = "Shared/_Layout";
+}
+
+@section Styles {
+    <style>
+        .delete-account-container {
+            max-width: 500px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+        
+        .delete-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem auto;
+            color: white;
+            font-size: 2rem;
+        }
+        
+        .btn-delete {
+            background-color: #dc3545;
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        
+        .btn-delete:hover {
+            background-color: #c82333;
+            color: white;
+        }
+        
+        .btn-cancel {
+            background-color: #6c757d;
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            width: 100%;
+        }
+        
+        .btn-cancel:hover {
+            background-color: #5a6268;
+            color: white;
+        }
+        
+        .confirmation-text {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            text-align: center;
+            font-weight: 600;
+            color: #856404;
+        }
+        
+        .final-warning {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            text-align: center;
+            font-weight: 600;
+            color: #721c24;
+        }
+    </style>
+}
+
+<div class="delete-account-container">
+    <div class="card shadow">
+        <div class="card-body p-4">
+            
+            @if (Model.IsConfirmed)
+            {
+                <!-- FINAL CONFIRMATION STATE -->
+                <div class="delete-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                
+                <h2 class="text-center mb-4 text-danger">Final Warning</h2>
+                
+                <div class="final-warning">
+                    ⚠️ THIS IS YOUR LAST CHANCE TO CANCEL ✅
+                </div>
+                
+                <p class="text-muted text-center mb-4">
+                    You are about to <strong>permanently delete</strong> your account and all associated data including:
+                </p>
+                
+                <ul class="text-muted mb-4">
+                    <li>All your transactions</li>
+                    <li>All your accounts</li>
+                    <li>Your personal information</li>
+                    <li>Your user profile</li>
+                </ul>
+                
+                <p class="text-danger text-center mb-4 fw-bold">
+                    This action cannot be undone!
+                </p>
+
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="IsConfirmed" value="true" />
+                    <input type="hidden" asp-for="ConfirmationText" value="DELETE MY ACCOUNT" />
+                    
+                    <button type="submit" class="btn btn-delete">
+                        <i class="fas fa-trash-alt me-2"></i>YES, DELETE MY ACCOUNT PERMANENTLY
+                    </button>
+                </form>
+                
+                <a href="/dashboard" class="btn btn-cancel">
+                    <i class="fas fa-times me-2"></i>NO, KEEP MY ACCOUNT
+                </a>
+            }
+            else
+            {
+                <!-- INITIAL STATE - Type Confirmation -->
+                <div class="delete-icon">
+                    <i class="fas fa-exclamation"></i>
+                </div>
+                
+                <h2 class="text-center mb-4">Delete Your Account</h2>
+                
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i>@Model.ErrorMessage
+                    </div>
+                }
+                
+                <div class="confirmation-text">
+                    TYPE "DELETE MY ACCOUNT" TO CONFIRM
+                </div>
+                
+                <p class="text-muted text-center mb-4">
+                    This action is <strong>irreversible</strong>. All your data will be permanently deleted.
+                </p>
+
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    
+                    <div class="mb-3">
+                        <label for="confirmationText" class="form-label">Type the following to confirm:</label>
+                        <input type="text" class="form-control" id="confirmationText" asp-for="ConfirmationText" 
+                               placeholder="DELETE MY ACCOUNT" required>
+                        <div class="form-text">You must type exactly "DELETE MY ACCOUNT" to proceed.</div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-delete">
+                        <i class="fas fa-arrow-right me-2"></i>CONTINUE TO FINAL CONFIRMATION
+                    </button>
+                </form>
+                
+                <a href="/dashboard" class="btn btn-cancel">
+                    <i class="fas fa-times me-2"></i>CANCEL
+                </a>
+            }
+        </div>
+    </div>
+</div>

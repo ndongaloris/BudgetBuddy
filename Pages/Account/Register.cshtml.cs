@@ -108,12 +108,24 @@ namespace BudgetBuddy.Pages.Account
             {
                 _logger.LogInformation("Starting registration process for {Email}", Input.Email);
 
-                // Check if user already exists
+                // ✅ STRICT VALIDATION: Check if email already exists for ANY user
                 var existingUser = await _userManager.FindByEmailAsync(Input.Email);
                 if (existingUser != null)
                 {
-                    ModelState.AddModelError(string.Empty, "A user with this email already exists.");
-                    _logger.LogWarning("Registration failed: User with email {Email} already exists", Input.Email);
+                    ModelState.AddModelError(string.Empty, 
+                        $"The email address {Input.Email} is already associated with an existing account. " +
+                        "Please sign in using your original authentication method or use a different email address.");
+                    _logger.LogWarning("Registration blocked: Email {Email} already exists", Input.Email);
+                    return Page();
+                }
+
+                // ✅ VALIDATION: Check if username already exists
+                var existingUsername = await _userManager.FindByNameAsync(Input.Email);
+                if (existingUsername != null)
+                {
+                    ModelState.AddModelError(string.Empty, 
+                        $"The username {Input.Email} is already taken. Please use a different email address.");
+                    _logger.LogWarning("Registration blocked: Username {Email} already exists", Input.Email);
                     return Page();
                 }
 

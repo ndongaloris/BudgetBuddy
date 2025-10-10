@@ -1,0 +1,81 @@
+@page
+@model BudgetBuddy.Pages.Account.DeleteSuccessModel
+@{
+    ViewData["Title"] = "Account Deleted";
+    Layout = "Shared/_Layout";
+}
+
+@section Styles {
+    <style>
+        .success-container {
+            max-width: 500px;
+            margin: 2rem auto;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .success-icon {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2rem auto;
+            color: white;
+            font-size: 3rem;
+        }
+        
+        .btn-home {
+            background-color: #007bff;
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 1rem;
+        }
+        
+        .btn-home:hover {
+            background-color: #0056b3;
+            color: white;
+            text-decoration: none;
+        }
+    </style>
+}
+
+<div class="success-container">
+    <div class="card shadow">
+        <div class="card-body p-5">
+            <div class="success-icon">
+                <i class="fas fa-check"></i>
+            </div>
+            
+            <h2 class="text-success mb-3">Account Successfully Deleted</h2>
+            
+            <p class="text-muted mb-4">
+                Your account and all associated data have been permanently removed from our system.
+            </p>
+            
+            <p class="text-muted mb-4">
+                Thank you for using BudgetBuddy. We hope to see you again in the future!
+            </p>
+            
+            <a href="/" class="btn btn-home">
+                <i class="fas fa-home me-2"></i>Return to Home Page
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-redirect to home page after 5 seconds
+        setTimeout(function() {
+            window.location.href = '/';
+        }, 5000);
+    </script>
+}

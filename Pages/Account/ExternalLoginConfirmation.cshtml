@@ -1,0 +1,198 @@
+@* File: Pages/Account/ExternalLoginConfirmation.cshtml *@
+
+@page
+@model BudgetBuddy.Pages.Account.ExternalLoginConfirmationModel
+@{
+    ViewData["Title"] = "Complete Registration";
+    Layout = "Shared/_Layout";
+}
+
+@section Styles {
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8f9fa;
+        }
+        
+        .registration-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            margin: 2rem auto;
+        }
+        
+        .form-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-control {
+            background-color: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            padding: 0.875rem 1rem;
+            font-size: 0.95rem;
+            margin-bottom: 1.25rem;
+        }
+        
+        .btn-complete {
+            background-color: #ffd54f;
+            border: none;
+            border-radius: 8px;
+            padding: 0.875rem 2rem;
+            font-weight: 600;
+            color: #333;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-complete:hover {
+            background-color: #ffcc02;
+            color: #333;
+            transform: translateY(-1px);
+        }
+        
+        .profile-preview {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .profile-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 1rem;
+        }
+        
+        .profile-initials {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4361ee, #7209b7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0 auto 1rem auto;
+        }
+        
+        .text-danger {
+            color: #dc3545;
+            font-size: 0.875rem;
+        }
+        
+        .provider-badge {
+            background-color: #e9ecef;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+
+        .validation-summary-errors ul {
+            list-style: none;
+            padding-left: 0;
+            color: #dc3545;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+}
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div class="col-12">
+            <div class="registration-container">
+                <h2 class="form-title">Complete Your Registration</h2>
+                
+                <div class="text-center mb-3">
+                    <span class="provider-badge">
+                        <i class="fab fa-@(Model.ProviderDisplayName?.ToLower() ?? "external-link") me-2"></i>
+                        Signed in with @Model.ProviderDisplayName
+                    </span>
+                </div>
+                
+                <div class="profile-preview">
+                    @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                    {
+                        <img src="@Model.ProfileImageUrl" alt="Profile" class="profile-image">
+                    }
+                    else
+                    {
+                        <div class="profile-initials">
+                            @GetInitials(Model.Input?.FullName)
+                        </div>
+                    }
+                    <p class="text-muted">Please confirm your details to complete registration</p>
+                </div>
+                
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="validation-summary-errors">
+                        <h6>Please fix the following errors:</h6>
+                        <ul class="mb-0">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="Input_FullName">Full Name</label>
+                        <input type="text" id="Input_FullName" name="Input.FullName" class="form-control" 
+                               placeholder="Enter your full name" 
+                               value="@Model.Input?.FullName" required>
+                        <span asp-validation-for="Input.FullName" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="Input_Email">Email</label>
+                        <input type="email" id="Input_Email" name="Input.Email" class="form-control" 
+                               value="@Model.Input?.Email" readonly>
+                        <small class="text-muted">Email provided by @Model.ProviderDisplayName</small>
+                        <input type="hidden" asp-for="Input.Email" />
+                        <input type="hidden" asp-for="Input.ProfileImageUrl" />
+                    </div>
+                    
+                    <button type="submit" class="btn btn-complete">Complete Registration</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+@functions {
+    private string GetInitials(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+            return "U";
+            
+        var names = fullName.Split(' ');
+        if (names.Length == 1)
+            return names[0][0].ToString().ToUpper();
+            
+        return (names[0][0].ToString() + names[^1][0].ToString()).ToUpper();
+    }
+}

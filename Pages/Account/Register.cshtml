@@ -454,18 +454,17 @@
                 <div class="divider">
                     <span>— OR —</span>
                 </div>
-                
+
                 <div class="social-buttons">
-                    <a asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-provider="Google" class="btn-social google-btn">
-                        <i class="fab fa-google"></i>
-                        Sign up with Google
+                    <a href="/Account/ExternalLogin?provider=Google&returnUrl=@Model.ReturnUrl" class="btn-social google-btn">
+                        <i class="fab fa-google"></i> Sign up with Google
                     </a>
                     
-                    <a asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" asp-route-provider="GitHub" class="btn-social github-btn">
-                        <i class="fab fa-github"></i>
-                        Sign up with GitHub
-                    </a>
-                </div>
+                    <a href="/Account/ExternalLogin?provider=GitHub&returnUrl=@Model.ReturnUrl" class="btn-social github-btn">
+                            <i class="fab fa-github"></i> Sign up with GitHub
+                        </a>
+                    </div>
+
             </div>
         </div>
     </div>

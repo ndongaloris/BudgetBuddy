@@ -127,3 +127,4 @@ C:\Users\NEC\Desktop\BudgetBuddy\obj\Debug\net8.0\refint\BudgetBuddy.dll
 C:\Users\NEC\Desktop\BudgetBuddy\obj\Debug\net8.0\BudgetBuddy.pdb
 C:\Users\NEC\Desktop\BudgetBuddy\obj\Debug\net8.0\BudgetBuddy.genruntimeconfig.cache
 C:\Users\NEC\Desktop\BudgetBuddy\obj\Debug\net8.0\ref\BudgetBuddy.dll
+C:\Users\NEC\Desktop\BudgetBuddy\obj\Debug\net8.0\BudgetBuddy.sourcelink.json

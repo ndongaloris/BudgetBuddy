@@ -1,5 +1,8 @@
-
+// ==========================================================
 // File: Services/AccountService.cs
+// Description: Handles user registration, login, logout, and
+//              external authentication for Google and GitHub.
+// ==========================================================
 
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
@@ -106,24 +109,16 @@ namespace BudgetBuddy.Services
         }
 
         // ==============================================================
-        // EXTERNAL LOGIN SUPPORT
+        // EXTERNAL LOGIN METHODS
         // ==============================================================
         public async Task<ExternalLoginInfo?> GetExternalLoginInfoAsync()
-        {
-            return await _signInManager.GetExternalLoginInfoAsync();
-        }
+            => await _signInManager.GetExternalLoginInfoAsync();
 
-        public async Task<IdentityResult> CreateExternalUserAsync(ExternalLoginConfirmationViewModel model)
-        {
-            var info = await GetExternalLoginInfoAsync();
-            if (info == null)
-            {
-                return IdentityResult.Failed(new IdentityError
-                {
-                    Description = "External login information not available."
-                });
-            }
+        public async Task<SignInResult> ExternalLoginSignInAsync(string loginProvider, string providerKey)
+            => await _signInManager.ExternalLoginSignInAsync(loginProvider, providerKey, isPersistent: false, bypassTwoFactor: true);
 
+        public async Task<IdentityResult> CreateExternalUserAsync(ExternalLoginConfirmationViewModel model, ExternalLoginInfo info)
+        {
             var user = new User
             {
                 UserName = model.Email,
@@ -136,9 +131,10 @@ namespace BudgetBuddy.Services
             var result = await _userManager.CreateAsync(user);
             if (!result.Succeeded) return result;
 
-            result = await _userManager.AddLoginAsync(user, info);
-            if (!result.Succeeded) return result;
+            // Link external login
+            await _userManager.AddLoginAsync(user, info);
 
+            // Create default account
             _context.Accounts.Add(new Account
             {
                 Name = "Main Account",
@@ -148,9 +144,9 @@ namespace BudgetBuddy.Services
             });
             await _context.SaveChangesAsync();
 
+            // Sign in
             await _signInManager.SignInAsync(user, isPersistent: false);
-            _logger.LogInformation("User {Email} created an account using {Provider}.", user.Email, info.LoginProvider);
-
+            _logger.LogInformation("User {Email} created using {Provider}", user.Email, info.LoginProvider);
             return result;
         }
 
