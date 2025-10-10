@@ -56,6 +56,16 @@ builder.Services.AddAuthentication()
         options.ClientSecret = cfg["ClientSecret"];
         options.SaveTokens = true;
         options.CallbackPath = "/signin-google";
+        
+        // 🚀 OAuth Callback URL configuration for production
+        if (!builder.Environment.IsDevelopment())
+        {
+            var baseUrl = builder.Configuration["Application:BaseUrl"];
+            if (!string.IsNullOrEmpty(baseUrl))
+            {
+                options.AuthorizationEndpoint += $"?redirect_uri={Uri.EscapeDataString($"{baseUrl}/signin-google")}";
+            }
+        }
     })
     .AddGitHub(options =>
     {
@@ -65,6 +75,16 @@ builder.Services.AddAuthentication()
         options.CallbackPath = "/signin-github";
         options.Scope.Add("user:email");
         options.SaveTokens = true;
+        
+        // 🚀 OAuth Callback URL configuration for production
+        if (!builder.Environment.IsDevelopment())
+        {
+            var baseUrl = builder.Configuration["Application:BaseUrl"];
+            if (!string.IsNullOrEmpty(baseUrl))
+            {
+                options.AuthorizationEndpoint += $"?redirect_uri={Uri.EscapeDataString($"{baseUrl}/signin-github")}";
+            }
+        }
     });
 
 // ================================================================
