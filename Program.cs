@@ -10,6 +10,7 @@ using BudgetBuddy.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using AspNet.Security.OAuth.GitHub;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,16 @@ if (!builder.Environment.IsDevelopment())
 {
     builder.WebHost.UseUrls("http://0.0.0.0:10000");
 }
+
+// ================================================================
+// 🚀 CRITICAL: Forwarded Headers for Render OAuth Redirects
+// ================================================================
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // ================================================================
 // 1️⃣ Add Razor Pages and Blazor Server
@@ -47,6 +58,22 @@ builder.Services.AddDefaultIdentity<User>(options =>
 })
 .AddEntityFrameworkStores<FinancyContext>()
 .AddDefaultTokenProviders();
+
+// ================================================================
+// 🚀 CRITICAL: Configure OAuth Security for Production
+// ================================================================
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.Configure<CookiePolicyOptions>(options =>
+    {
+        options.Secure = CookieSecurePolicy.Always;
+    });
+    
+    builder.Services.ConfigureApplicationCookie(options =>
+    {
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    });
+}
 
 // ================================================================
 // 4️⃣ Configure External Authentication (Google + GitHub)
@@ -87,6 +114,11 @@ if (!builder.Environment.IsDevelopment())
 }
 
 var app = builder.Build();
+
+// ================================================================
+// 🚀 CRITICAL: Use Forwarded Headers for Production
+// ================================================================
+app.UseForwardedHeaders();
 
 // ================================================================
 // 6️⃣ Configure Middleware Pipeline
