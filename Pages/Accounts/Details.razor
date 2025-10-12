@@ -81,6 +81,51 @@
                 </div>
             </div>
 
+            <!-- Financial Health Overview Section -->
+            @if (showFinancialHealth)
+            {
+                <div class="financial-health-section">
+                    <div class="financial-health-title">Financial Health Overview</div>
+                    <div class="financial-health-grid">
+                        <!-- Savings Impact Card -->
+                        <div class="financial-health-card">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="financial-health-icon" style="background-color: #fdeaea; color: #dc3545;">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div>
+                                    <div class="financial-health-label small text-muted">Savings Impact</div>
+                                    <div class="financial-health-value fw-bold text-savings-impact">
+                                        -@savingsImpact.ToString("C")
+                                    </div>
+                                    <div class="financial-health-note small text-muted">
+                                        @savingsImpactMessage
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Available Balance Card -->
+                        <div class="financial-health-card">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="financial-health-icon" style="background-color: #e8f5e8; color: #28a745;">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div>
+                                    <div class="financial-health-label small text-muted">Available Balance</div>
+                                    <div class="financial-health-value fw-bold text-available-balance">
+                                        @availableBalance.ToString("C")
+                                    </div>
+                                    <div class="financial-health-note small text-muted">
+                                        After covering deficit
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
             <div class="account-actions mt-4 d-flex gap-2">
                 <a class="btn btn-secondary" href="/accounts">Back to List</a>
 
@@ -169,11 +214,23 @@
     private string successMessage = "";
     private List<string> errors = new();
     private AccountEditModel editModel = new();
+    
+    // Financial Health Variables
+    private bool showFinancialHealth = false;
+    private decimal savingsImpact = 0M;
+    private decimal availableBalance = 0M;
+    private string savingsImpactMessage = "";
+    private decimal netBalance = 0M;
 
     protected override async Task OnInitializedAsync()
     {
         await LoadCurrentUser();
         await LoadAccount();
+        if (Model != null)
+        {
+            await LoadNetBalance();
+            CalculateFinancialHealth();
+        }
         isLoading = false;
     }
 
@@ -208,6 +265,67 @@
         }
     }
 
+    private async Task LoadNetBalance()
+    {
+        try
+        {
+            using var scope = Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
+            
+            // Calculate net balance (Income - Expenses) for current month
+            var now = DateTime.Now;
+            var startOfMonth = new DateTime(now.Year, now.Month, 1);
+            var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
+
+            var totalIncome = await db.Transactions
+                .Where(t => t.UserId == currentUser!.Id && t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
+                .SumAsync(t => (decimal?)t.Amount) ?? 0M;
+
+            var totalExpenses = await db.Transactions
+                .Where(t => t.UserId == currentUser!.Id && !t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
+                .SumAsync(t => (decimal?)t.Amount) ?? 0M;
+
+            netBalance = totalIncome - totalExpenses;
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"Error calculating net balance: {ex.Message}");
+            netBalance = 0M;
+        }
+    }
+
+    private void CalculateFinancialHealth()
+    {
+        if (Model == null) return;
+
+        // If net balance is negative (expenses > income), show financial health section
+        if (netBalance < 0)
+        {
+            var deficit = Math.Abs(netBalance);
+            savingsImpact = Math.Min(deficit, Model.Balance);
+            
+            if (savingsImpact == Model.Balance && Model.Balance > 0)
+            {
+                savingsImpactMessage = "All savings used!";
+            }
+            else if (savingsImpact > 0)
+            {
+                savingsImpactMessage = $"Covering {savingsImpact:C} of deficit";
+            }
+            else
+            {
+                savingsImpactMessage = "No savings available";
+            }
+
+            availableBalance = Model.Balance - savingsImpact;
+            showFinancialHealth = true;
+        }
+        else
+        {
+            showFinancialHealth = false;
+        }
+    }
+
     private async Task OpenEditModal()
     {
         if (Model == null) return;
@@ -237,6 +355,9 @@
             successMessage = "Account updated successfully.";
             showSuccessAlert = true;
             await JSRuntime.InvokeVoidAsync("hideModalById", "editAccountModal");
+            
+            // Recalculate financial health after balance update
+            CalculateFinancialHealth();
         }
     }
 
@@ -299,6 +420,82 @@
     .detail-item { padding: 1rem; background: #f8f9fa; border-radius: 8px; }
     .detail-label { font-weight: 600; color: #6c757d; font-size: 0.875rem; margin-bottom: 0.25rem; }
     .detail-value { font-weight: 500; color: #2c3e50; }
+    
+    /* Financial Health Styles */
+    .financial-health-section {
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .financial-health-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 1rem;
+    }
+    
+    .financial-health-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .financial-health-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        border: 1px solid #e9ecef;
+    }
+    
+    .financial-health-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+    }
+    
+    .financial-health-label {
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+    
+    .financial-health-value {
+        font-size: 1.25rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .financial-health-note {
+        font-style: italic;
+    }
+    
+    .text-savings-impact {
+        color: #dc3545 !important;
+        font-weight: 700;
+    }
+    
+    .text-available-balance {
+        color: #28a745 !important;
+        font-weight: 700;
+    }
+    
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #6c757d;
+        text-decoration: none;
+        margin-bottom: 1rem;
+        font-weight: 500;
+    }
+    
+    .back-link:hover {
+        color: #495057;
+        text-decoration: underline;
+    }
 </style>
 
 <script>

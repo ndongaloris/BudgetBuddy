@@ -21,6 +21,8 @@
     .manage-finance { padding-bottom: 10px; }
 
     .text-balance-negative { color: #cc7000 !important; }
+    .text-savings-impact { color: #dc3545 !important; font-weight: 700; }
+    .text-available-balance { color: #28a745 !important; font-weight: 700; }
 
     .account-balance.positive { color: #28a745; font-weight: 700; font-size: 1.25rem; }
     .account-balance.negative { color: #cc7000; font-weight: 700; font-size: 1.25rem; }
@@ -28,10 +30,82 @@
     .account-card { transition: transform 0.2s ease; }
     .account-card:hover { transform: translateY(-3px); }
 
-    .summary-grid { flex-wrap: wrap; gap: 1rem; }
-    .summary-item { min-width: 160px; flex: 1; }
+    .summary-grid { 
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
 
-    .summary-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
+    .summary-item { 
+        background: white;
+        padding: 1.25rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    .summary-icon { 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        width: 44px; 
+        height: 44px; 
+        border-radius: 8px;
+        margin-right: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .summary-content {
+        flex: 1;
+        min-width: 0; /* Prevents text overflow */
+    }
+
+    .impact-section {
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .impact-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .impact-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Improved compact alignment */
+    .summary-item .d-flex {
+        align-items: center;
+    }
+
+    .summary-title {
+        font-weight: 500;
+        color: #6c757d;
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+        line-height: 1.2;
+    }
+
+    .summary-value {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 0;
+        line-height: 1.2;
+    }
+
+    .summary-note {
+        font-size: 0.75rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+        line-height: 1.2;
+    }
 </style>
 
 <div class="container-fluid px-4 py-4">
@@ -93,15 +167,22 @@
                 var totalAccounts = accounts.Count;
                 var creditCards = accounts.Count(a => a.Type?.ToLower().Contains("credit") == true);
                 var checkingAccounts = accounts.Count(a => a.Type?.ToLower().Contains("checking") == true);
+                
+                // Calculate Savings Impact and Available Balance
+                var savingsImpact = CalculateSavingsImpact(totalBalance);
+                var showSavingsImpact = savingsImpact.hasImpact;
+                var availableBalance = totalBalance - savingsImpact.impactAmount;
 
-                <div class="summary-grid d-flex justify-content-between flex-wrap">
-                    <div class="summary-item p-3 bg-white rounded shadow-sm">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="summary-icon p-2 rounded" style="background-color: #e8f5e8; color: #28a745;">
+                <!-- First Row: 4 Main Cards -->
+                <div class="summary-grid">
+                    <!-- Total Balance Card -->
+                    <div class="summary-item">
+                        <div class="d-flex">
+                            <div class="summary-icon" style="background-color: #e8f5e8; color: #28a745;">
                                 <i class="fas fa-wallet"></i>
                             </div>
-                            <div>
-                                <div class="summary-title small text-muted">Total Balance</div>
+                            <div class="summary-content">
+                                <div class="summary-title">Total Balance</div>
                                 <div class="summary-value fw-bold @totalClass">
                                     @(totalNegative
                                         ? "-" + Math.Abs(totalBalance).ToString("C")
@@ -111,45 +192,94 @@
                         </div>
                     </div>
 
-                    <div class="summary-item p-3 bg-white rounded shadow-sm">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="summary-icon p-2 rounded" style="background-color: #e3f2fd; color: #1976d2;">
+                    <!-- Total Accounts Card -->
+                    <div class="summary-item">
+                        <div class="d-flex">
+                            <div class="summary-icon" style="background-color: #e3f2fd; color: #1976d2;">
                                 <i class="fas fa-university"></i>
                             </div>
-                            <div>
-                                <div class="summary-title small text-muted">Total Accounts</div>
+                            <div class="summary-content">
+                                <div class="summary-title">Total Accounts</div>
                                 <div class="summary-value fw-bold">@totalAccounts</div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="summary-item p-3 bg-white rounded shadow-sm">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="summary-icon p-2 rounded" style="background-color: #fff3e0; color: #f57c00;">
+                    <!-- Credit Cards Card -->
+                    <div class="summary-item">
+                        <div class="d-flex">
+                            <div class="summary-icon" style="background-color: #fff3e0; color: #f57c00;">
                                 <i class="fas fa-credit-card"></i>
                             </div>
-                            <div>
-                                <div class="summary-title small text-muted">Credit Cards</div>
+                            <div class="summary-content">
+                                <div class="summary-title">Credit Cards</div>
                                 <div class="summary-value fw-bold">@creditCards</div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="summary-item p-3 bg-white rounded shadow-sm">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="summary-icon p-2 rounded" style="background-color: #f3e5f5; color: #7b1fa2;">
+                    <!-- Checking Accounts Card -->
+                    <div class="summary-item">
+                        <div class="d-flex">
+                            <div class="summary-icon" style="background-color: #f3e5f5; color: #7b1fa2;">
                                 <i class="fas fa-chart-line"></i>
                             </div>
-                            <div>
-                                <div class="summary-title small text-muted">Checking Accounts</div>
+                            <div class="summary-content">
+                                <div class="summary-title">Checking Accounts</div>
                                 <div class="summary-value fw-bold">@checkingAccounts</div>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Second Row: Impact Cards (only show when there's savings impact) -->
+                @if (showSavingsImpact)
+                {
+                    <div class="impact-section">
+                        <div class="impact-title">Financial Health Overview</div>
+                        <div class="impact-grid">
+                            <!-- Savings Impact Card -->
+                            <div class="summary-item">
+                                <div class="d-flex">
+                                    <div class="summary-icon" style="background-color: #fdeaea; color: #dc3545;">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                    </div>
+                                    <div class="summary-content">
+                                        <div class="summary-title">Savings Impact</div>
+                                        <div class="summary-value fw-bold text-savings-impact">
+                                            -@savingsImpact.impactAmount.ToString("C")
+                                        </div>
+                                        <div class="summary-note">
+                                            @savingsImpact.message
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Available Balance Card -->
+                            <div class="summary-item">
+                                <div class="d-flex">
+                                    <div class="summary-icon" style="background-color: #e8f5e8; color: #28a745;">
+                                        <i class="fas fa-shield-alt"></i>
+                                    </div>
+                                    <div class="summary-content">
+                                        <div class="summary-title">Available Balance</div>
+                                        <div class="summary-value fw-bold text-available-balance">
+                                            @availableBalance.ToString("C")
+                                        </div>
+                                        <div class="summary-note">
+                                            After covering deficit
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
             }
         </div>
 
+        <!-- Rest of the accounts list code remains exactly the same -->
         <!-- Accounts List -->
         <div class="row">
             @if (accounts == null || !accounts.Any())
@@ -181,10 +311,10 @@
                                 </div>
 
                                 <div class="d-flex align-items-center gap-2">
-                                 <button class="btn btn-sm btn-light text-info" title="View Details"
-                                        @onclick="() => ViewAccount(account.Id)">
-                                    <i class="fas fa-eye"></i>
-                                </button>
+                                    <button class="btn btn-sm btn-light text-info" title="View Details"
+                                            @onclick="() => ViewAccount(account.Id)">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
                                     <button class="btn btn-sm btn-light text-primary" title="Edit"
                                             @onclick="() => EditAccount(account.Id)">
                                         <i class="fas fa-edit"></i>
@@ -237,12 +367,16 @@
     private User? currentUser;
     private bool isLoading = true;
     private List<string> errors = new();
+    private decimal netBalance = 0M;
 
     protected override async Task OnInitializedAsync()
     {
         await LoadCurrentUser();
         if (currentUser != null)
+        {
             await LoadAccounts();
+            await LoadNetBalance();
+        }
         isLoading = false;
     }
 
@@ -286,6 +420,63 @@
         {
             errors.Add($"Error fetching accounts: {ex.Message}");
         }
+    }
+
+    private async Task LoadNetBalance()
+    {
+        try
+        {
+            using var scope = Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
+            
+            // Calculate net balance (Income - Expenses) for current month
+            var now = DateTime.Now;
+            var startOfMonth = new DateTime(now.Year, now.Month, 1);
+            var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
+
+            var totalIncome = await db.Transactions
+                .Where(t => t.UserId == currentUser!.Id && t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
+                .SumAsync(t => (decimal?)t.Amount) ?? 0M;
+
+            var totalExpenses = await db.Transactions
+                .Where(t => t.UserId == currentUser!.Id && !t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
+                .SumAsync(t => (decimal?)t.Amount) ?? 0M;
+
+            netBalance = totalIncome - totalExpenses;
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"Error calculating net balance: {ex.Message}");
+            netBalance = 0M;
+        }
+    }
+
+    private (bool hasImpact, decimal impactAmount, string message) CalculateSavingsImpact(decimal totalAccountBalance)
+    {
+        // If net balance is negative (expenses > income), show savings impact
+        if (netBalance < 0)
+        {
+            var deficit = Math.Abs(netBalance);
+            var impactAmount = Math.Min(deficit, totalAccountBalance);
+            
+            string message;
+            if (impactAmount == totalAccountBalance && totalAccountBalance > 0)
+            {
+                message = "All savings used!";
+            }
+            else if (impactAmount > 0)
+            {
+                message = $"Covering {impactAmount:C} of deficit";
+            }
+            else
+            {
+                message = "No savings available";
+            }
+
+            return (true, impactAmount, message);
+        }
+
+        return (false, 0M, string.Empty);
     }
 
     private void EditAccount(int id) => Navigation.NavigateTo($"/accounts/edit/{id}");
