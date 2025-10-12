@@ -95,14 +95,6 @@ builder.Services.AddAuthentication()
         options.CallbackPath = "/signin-github";
         options.Scope.Add("user:email");
         options.SaveTokens = true;
-        
-        // 🚀 GITHUB SPECIFIC FIX: Manual redirect URI for production
-        if (!builder.Environment.IsDevelopment())
-        {
-            // Force the exact redirect URI that GitHub expects
-            var baseUrl = builder.Configuration["Application:BaseUrl"] ?? "https://budgetbuddy-u82p.onrender.com";
-            options.AuthorizationEndpoint = $"https://github.com/login/oauth/authorize?redirect_uri={Uri.EscapeDataString($"{baseUrl}/signin-github")}";
-        }
     });
 
 // ================================================================
