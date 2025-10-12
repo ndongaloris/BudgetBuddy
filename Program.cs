@@ -95,6 +95,14 @@ builder.Services.AddAuthentication()
         options.CallbackPath = "/signin-github";
         options.Scope.Add("user:email");
         options.SaveTokens = true;
+        
+        // 🚀 GITHUB SPECIFIC FIX: Ensure proper redirect URI in production
+        if (!builder.Environment.IsDevelopment())
+        {
+            // This helps GitHub OAuth use the correct base URL
+            options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.StateDataFormat = null; // Let ASP.NET Core handle state
+        }
     });
 
 // ================================================================
