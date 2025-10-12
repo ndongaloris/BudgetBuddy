@@ -96,12 +96,12 @@ builder.Services.AddAuthentication()
         options.Scope.Add("user:email");
         options.SaveTokens = true;
         
-        // 🚀 GITHUB SPECIFIC FIX: Ensure proper redirect URI in production
+        // 🚀 GITHUB SPECIFIC FIX: Manual redirect URI for production
         if (!builder.Environment.IsDevelopment())
         {
-            // This helps GitHub OAuth use the correct base URL
-            options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.StateDataFormat = null; // Let ASP.NET Core handle state
+            // Force the exact redirect URI that GitHub expects
+            var baseUrl = builder.Configuration["Application:BaseUrl"] ?? "https://budgetbuddy-u82p.onrender.com";
+            options.AuthorizationEndpoint = $"https://github.com/login/oauth/authorize?redirect_uri={Uri.EscapeDataString($"{baseUrl}/signin-github")}";
         }
     });
 
