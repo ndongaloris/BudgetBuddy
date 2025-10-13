@@ -1,18 +1,51 @@
 ﻿@page "/counter"
+// -------------------------------------------------------------
+// Defines the route for this Razor Component.
+// When the user navigates to "/counter", this page is displayed.
+// -------------------------------------------------------------
 
 <PageTitle>Counter</PageTitle>
+// -------------------------------------------------------------
+// Sets the title shown in the browser tab when this page is active.
+// -------------------------------------------------------------
 
 <h1>Counter</h1>
+<!-- -------------------------------------------------------------
+Main heading for the page. Displays a simple page title to the user.
+-------------------------------------------------------------- -->
 
 <p role="status">Current count: @currentCount</p>
+<!-- -------------------------------------------------------------
+Displays the current value of the counter.
+The 'role="status"' attribute improves accessibility by letting
+screen readers announce updates dynamically.
+-------------------------------------------------------------- -->
 
 <button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
+<!-- -------------------------------------------------------------
+A Bootstrap-styled button that triggers the IncrementCount()
+method each time it’s clicked.
+The @onclick directive binds the event to the C# method below.
+-------------------------------------------------------------- -->
 
 @code {
+    // ---------------------------------------------------------
+    // C# logic block for this Razor component.
+    // Contains private fields and methods that control behavior.
+    // ---------------------------------------------------------
+
     private int currentCount = 0;
+    // ---------------------------------------------------------
+    // Holds the current count value displayed on the page.
+    // Initialized to zero by default.
+    // ---------------------------------------------------------
 
     private void IncrementCount()
     {
+        // -----------------------------------------------------
+        // Increments the counter by 1 each time the button is clicked.
+        // Triggers automatic UI refresh due to Blazor’s reactivity.
+        // -----------------------------------------------------
         currentCount++;
     }
 }

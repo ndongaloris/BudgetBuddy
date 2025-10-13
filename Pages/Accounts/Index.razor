@@ -1,35 +1,49 @@
+@* File: Pages/Accounts/Index.razor *@
+@* Blazor component for displaying and managing user's financial accounts *@
+@* Main accounts dashboard with summary statistics and account list *@
 @page "/accounts"
 @layout MainLayout
+@* Namespace imports for models, data context, and authentication *@
 @using BudgetBuddy.Models
 @using BudgetBuddy.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Authorization
+@* Service injections for dependency resolution, navigation, and JavaScript interop *@
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
-
-@using Microsoft.AspNetCore.Authorization
+@* Authorization attribute - requires user to be authenticated *@
 @attribute [Authorize]
+@* Implement IDisposable for timer cleanup *@
+@implements IDisposable
 
+@* Page title for browser tab *@
 <PageTitle>My Accounts - BudgetBuddy</PageTitle>
 
+@* Component-specific CSS styles *@
 <style>
+    /* Base page styling */
     body { background-color: #f8f9fa !important; }
     .container-fluid { background-color: transparent !important; }
     .my-account { color: #000; }
     .manage-finance { padding-bottom: 10px; }
 
+    /* Color coding for financial values */
     .text-balance-negative { color: #cc7000 !important; }
     .text-savings-impact { color: #dc3545 !important; font-weight: 700; }
     .text-available-balance { color: #28a745 !important; font-weight: 700; }
 
+    /* Account balance styling with positive/negative colors */
     .account-balance.positive { color: #28a745; font-weight: 700; font-size: 1.25rem; }
     .account-balance.negative { color: #cc7000; font-weight: 700; font-size: 1.25rem; }
 
+    /* Card hover effects for better UX */
     .account-card { transition: transform 0.2s ease; }
     .account-card:hover { transform: translateY(-3px); }
 
+    /* Summary grid layout for financial overview cards */
     .summary-grid { 
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -37,6 +51,7 @@
         margin-bottom: 1rem;
     }
 
+    /* Individual summary card styling */
     .summary-item { 
         background: white;
         padding: 1.25rem;
@@ -44,6 +59,7 @@
         box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
 
+    /* Summary icon container */
     .summary-icon { 
         display: flex; 
         align-items: center; 
@@ -55,17 +71,20 @@
         flex-shrink: 0;
     }
 
+    /* Summary text content area */
     .summary-content {
         flex: 1;
         min-width: 0; /* Prevents text overflow */
     }
 
+    /* Financial health impact section */
     .impact-section {
         margin-top: 1.5rem;
         padding-top: 1.5rem;
         border-top: 1px solid #e9ecef;
     }
 
+    /* Impact cards grid layout */
     .impact-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -73,6 +92,7 @@
         margin-top: 1rem;
     }
 
+    /* Impact section title */
     .impact-title {
         font-size: 1.1rem;
         font-weight: 600;
@@ -80,11 +100,12 @@
         margin-bottom: 0.5rem;
     }
 
-    /* Improved compact alignment */
+    /* Improved compact alignment for summary items */
     .summary-item .d-flex {
         align-items: center;
     }
 
+    /* Summary card title styling */
     .summary-title {
         font-weight: 500;
         color: #6c757d;
@@ -93,6 +114,7 @@
         line-height: 1.2;
     }
 
+    /* Summary value styling */
     .summary-value {
         font-size: 1.3rem;
         font-weight: 700;
@@ -100,6 +122,7 @@
         line-height: 1.2;
     }
 
+    /* Summary note/subtitle styling */
     .summary-note {
         font-size: 0.75rem;
         color: #6c757d;
@@ -108,19 +131,23 @@
     }
 </style>
 
-<div class="container-fluid px-4 py-4">
+@* Main component container *@
+<div class="container px-4 py-4">
+    @* Page header with title and action button *@
     <div class="page-header">
         <div class="d-flex justify-content-between align-items-center">
             <div>
                 <h1 class="h3 mb-0 fw-bold my-account">My Accounts</h1>
                 <p class="text-muted mb-0 manage-finance">Manage your financial accounts and track balances</p>
             </div>
+            @* Add Account button - navigates to account creation page *@
             <a class="btn btn-success" href="/accounts/create">
                 <i class="fas fa-plus me-2"></i>Add Account
             </a>
         </div>
     </div>
 
+    @* Loading state - shows spinner while data is being fetched *@
     @if (isLoading)
     {
         <div class="text-center py-5">
@@ -128,6 +155,7 @@
             <p class="text-muted">Loading accounts...</p>
         </div>
     }
+    @* Unauthenticated state - shows warning if user not found *@
     else if (currentUser == null)
     {
         <div class="alert alert-warning mt-3">
@@ -135,8 +163,10 @@
             Unable to load user — please <a href="/Account/Login">sign in</a>.
         </div>
     }
+    @* Authenticated state - shows accounts and summary *@
     else
     {
+        @* Error display - shows any errors that occurred during data loading *@
         @if (errors.Any())
         {
             <div class="alert alert-danger">
@@ -153,14 +183,17 @@
         <div class="summary-section mb-4">
             <h5 class="mb-3">Account Summary</h5>
 
+            @* No accounts state *@
             @if (accounts == null || !accounts.Any())
             {
                 <div class="alert alert-info">
                     No account data available yet — add your first account to see summary.
                 </div>
             }
+            @* Accounts summary display *@
             else
             {
+                @* Calculate summary statistics *@
                 var totalBalance = accounts.Sum(a => a.Balance);
                 var totalNegative = totalBalance < 0m;
                 var totalClass = totalNegative ? "text-balance-negative" : "text-success";
@@ -168,7 +201,7 @@
                 var creditCards = accounts.Count(a => a.Type?.ToLower().Contains("credit") == true);
                 var checkingAccounts = accounts.Count(a => a.Type?.ToLower().Contains("checking") == true);
                 
-                // Calculate Savings Impact and Available Balance
+                @* Calculate financial health metrics *@
                 var savingsImpact = CalculateSavingsImpact(totalBalance);
                 var showSavingsImpact = savingsImpact.hasImpact;
                 var availableBalance = totalBalance - savingsImpact.impactAmount;
@@ -233,6 +266,7 @@
                 </div>
 
                 <!-- Second Row: Impact Cards (only show when there's savings impact) -->
+                @* Conditional display of financial health insights *@
                 @if (showSavingsImpact)
                 {
                     <div class="impact-section">
@@ -279,24 +313,28 @@
             }
         </div>
 
-        <!-- Rest of the accounts list code remains exactly the same -->
-        <!-- Accounts List -->
+        <!-- Accounts List Section -->
         <div class="row">
+            @* No accounts message *@
             @if (accounts == null || !accounts.Any())
             {
                 <div class="col-12">
                     <div class="alert alert-info">No accounts found. Add an account to get started.</div>
                 </div>
             }
+            @* Accounts list display *@
             else
             {
                 @foreach (var account in accounts)
                 {
                     var isNegative = account.Balance < 0m;
                     <div class="col-lg-6 mb-4">
+                        @* Individual account card *@
                         <div class="account-card p-3 bg-white rounded shadow-sm h-100">
+                            @* Account header with icon, name, and action buttons *@
                             <div class="d-flex justify-content-between align-items-start">
                                 <div class="d-flex align-items-center">
+                                    @* Dynamic account icon *@
                                     <div class="account-icon me-3"
                                          style="width:48px;height:48px;border-radius:50%;
                                                 background:@GetAccountIconColor(account.Type);
@@ -310,15 +348,19 @@
                                     </div>
                                 </div>
 
+                                @* Account action buttons *@
                                 <div class="d-flex align-items-center gap-2">
+                                    @* View details button *@
                                     <button class="btn btn-sm btn-light text-info" title="View Details"
                                             @onclick="() => ViewAccount(account.Id)">
                                         <i class="fas fa-eye"></i>
                                     </button>
+                                    @* Edit account button *@
                                     <button class="btn btn-sm btn-light text-primary" title="Edit"
                                             @onclick="() => EditAccount(account.Id)">
                                         <i class="fas fa-edit"></i>
                                     </button>
+                                    @* Delete account button *@
                                     <button class="btn btn-sm btn-light text-danger" title="Delete"
                                             @onclick="() => DeleteAccount(account.Id)">
                                         <i class="fas fa-trash"></i>
@@ -326,14 +368,18 @@
                                 </div>
                             </div>
 
+                            @* Account details section *@
                             <div class="mt-3">
+                                @* Account balance with color coding *@
                                 <div class="account-balance @(isNegative ? "negative" : "positive")">
                                     @(isNegative
                                         ? "-" + Math.Abs(account.Balance).ToString("C")
                                         : account.Balance.ToString("C"))
                                 </div>
 
+                                @* Account detail cards *@
                                 <div class="account-details mt-3 d-flex gap-3 flex-wrap">
+                                    @* Available balance detail *@
                                     <div class="detail-item p-2 bg-light rounded" style="min-width:120px;">
                                         <div class="detail-label small text-muted">Available</div>
                                         <div class="detail-value">
@@ -343,14 +389,16 @@
                                         </div>
                                     </div>
 
+                                    @* Account type detail *@
                                     <div class="detail-item p-2 bg-light rounded" style="min-width:120px;">
                                         <div class="detail-label small text-muted">Type</div>
                                         <div class="detail-value">@account.Type</div>
                                     </div>
 
+                                    @* Last updated detail with real-time relative time display *@
                                     <div class="detail-item p-2 bg-light rounded" style="min-width:120px;">
                                         <div class="detail-label small text-muted">Last Updated</div>
-                                        <div class="detail-value">Just now</div>
+                                        <div class="detail-value">@GetRelativeTime(account.UpdatedAt)</div>
                                     </div>
                                 </div>
                             </div>
@@ -362,24 +410,52 @@
     }
 </div>
 
+@* C# code block containing component logic *@
 @code {
-    private List<Account> accounts = new();
-    private User? currentUser;
-    private bool isLoading = true;
-    private List<string> errors = new();
-    private decimal netBalance = 0M;
+    // Component state variables
+    private List<Account> accounts = new(); // List of user's accounts
+    private User? currentUser; // Current authenticated user
+    private bool isLoading = true; // Loading state for initial data fetch
+    private List<string> errors = new(); // Collection of error messages
+    private decimal netBalance = 0M; // Net balance (income - expenses) for financial health calculations
+    private System.Threading.Timer? _autoRefreshTimer; // Timer for automatic UI updates
 
+    /// <summary>
+    /// Lifecycle method called when the component is initialized.
+    /// Loads user authentication, accounts data, and financial calculations.
+    /// Sets up auto-refresh timer for real-time time display updates.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        await LoadCurrentUser();
+        await LoadCurrentUser(); // Load current user for authentication
         if (currentUser != null)
         {
-            await LoadAccounts();
-            await LoadNetBalance();
+            await LoadAccounts(); // Load user's accounts
+            await LoadNetBalance(); // Calculate net balance for financial health
         }
-        isLoading = false;
+        isLoading = false; // Mark loading as complete
+        
+        // Initialize auto-refresh timer to update relative times every 5 minutes
+        // This ensures "Last Updated" times stay current without manual refresh
+        _autoRefreshTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.Zero, TimeSpan.FromMinutes(5));
     }
 
+    /// <summary>
+    /// Cleanup method to dispose of the auto-refresh timer when component is disposed.
+    /// Prevents memory leaks by properly releasing timer resources.
+    /// </summary>
+    public void Dispose()
+    {
+        _autoRefreshTimer?.Dispose();
+    }
+
+    /// <summary>
+    /// Loads the currently authenticated user from ASP.NET Core Identity.
+    /// Redirects to login if user is not authenticated.
+    /// </summary>
     private async Task LoadCurrentUser()
     {
         try
@@ -390,12 +466,14 @@
 
             if (user.Identity?.IsAuthenticated == true)
             {
+                // Create scope for service resolution with proper lifetime management
                 using var scope = Services.CreateScope();
                 var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
                 currentUser = await userManager.GetUserAsync(user);
             }
             else
             {
+                // Redirect to login if not authenticated
                 Navigation.NavigateTo("/Account/Login", true);
             }
         }
@@ -405,6 +483,10 @@
         }
     }
 
+    /// <summary>
+    /// Loads all accounts belonging to the current authenticated user.
+    /// Orders by ID descending to show newest accounts first.
+    /// </summary>
     private async Task LoadAccounts()
     {
         try
@@ -412,8 +494,8 @@
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
             accounts = await db.Accounts
-                .Where(a => a.UserId == currentUser!.Id)
-                .OrderByDescending(a => a.Id)
+                .Where(a => a.UserId == currentUser!.Id) // Only load user's accounts
+                .OrderByDescending(a => a.Id) // Show newest first
                 .ToListAsync();
         }
         catch (Exception ex)
@@ -422,6 +504,10 @@
         }
     }
 
+    /// <summary>
+    /// Calculates the net balance (income minus expenses) for the current month.
+    /// Used for financial health insights and savings impact calculations.
+    /// </summary>
     private async Task LoadNetBalance()
     {
         try
@@ -434,31 +520,45 @@
             var startOfMonth = new DateTime(now.Year, now.Month, 1);
             var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
 
+            // Sum all income transactions for current month
             var totalIncome = await db.Transactions
                 .Where(t => t.UserId == currentUser!.Id && t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
                 .SumAsync(t => (decimal?)t.Amount) ?? 0M;
 
+            // Sum all expense transactions for current month
             var totalExpenses = await db.Transactions
                 .Where(t => t.UserId == currentUser!.Id && !t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
                 .SumAsync(t => (decimal?)t.Amount) ?? 0M;
 
-            netBalance = totalIncome - totalExpenses;
+            netBalance = totalIncome - totalExpenses; // Calculate net balance
         }
         catch (Exception ex)
         {
             errors.Add($"Error calculating net balance: {ex.Message}");
-            netBalance = 0M;
+            netBalance = 0M; // Default to zero on error
         }
     }
 
+    /// <summary>
+    /// Calculates financial health metrics based on total account balance and net balance.
+    /// Determines if savings are being used to cover monthly deficits.
+    /// </summary>
+    /// <param name="totalAccountBalance">The sum of all account balances</param>
+    /// <returns>
+    /// Tuple containing:
+    /// - hasImpact: Whether savings are being impacted
+    /// - impactAmount: How much savings is being used
+    /// - message: Descriptive message about the impact
+    /// </returns>
     private (bool hasImpact, decimal impactAmount, string message) CalculateSavingsImpact(decimal totalAccountBalance)
     {
         // If net balance is negative (expenses > income), show savings impact
         if (netBalance < 0)
         {
-            var deficit = Math.Abs(netBalance);
-            var impactAmount = Math.Min(deficit, totalAccountBalance);
+            var deficit = Math.Abs(netBalance); // Convert negative to positive for calculations
+            var impactAmount = Math.Min(deficit, totalAccountBalance); // How much savings is used
             
+            // Set appropriate message based on savings impact
             string message;
             if (impactAmount == totalAccountBalance && totalAccountBalance > 0)
             {
@@ -476,14 +576,72 @@
             return (true, impactAmount, message);
         }
 
-        return (false, 0M, string.Empty);
+        return (false, 0M, string.Empty); // No impact when no deficit
     }
 
+    /// <summary>
+    /// Calculates and returns a human-readable relative time string.
+    /// Shows time in seconds, minutes, hours, days, or months ago.
+    /// Automatically updates every 5 minutes via the auto-refresh timer.
+    /// </summary>
+    /// <param name="dateTime">The datetime to calculate relative time from</param>
+    /// <returns>Human-readable relative time string</returns>
+    private string GetRelativeTime(DateTime dateTime)
+    {
+        var timeSpan = DateTime.UtcNow - dateTime;
+        
+        if (timeSpan.TotalSeconds < 60)
+        {
+            var seconds = (int)timeSpan.TotalSeconds;
+            return seconds <= 1 ? "1 sec. ago" : $"{seconds} sec. ago";
+        }
+        else if (timeSpan.TotalMinutes < 60)
+        {
+            var minutes = (int)timeSpan.TotalMinutes;
+            return minutes == 1 ? "1 min. ago" : $"{minutes} min. ago";
+        }
+        else if (timeSpan.TotalHours < 24)
+        {
+            var hours = (int)timeSpan.TotalHours;
+            return hours == 1 ? "1 hour ago" : $"{hours} hours ago";
+        }
+        else if (timeSpan.TotalDays < 30)
+        {
+            var days = (int)timeSpan.TotalDays;
+            return days == 1 ? "1 day ago" : $"{days} days ago";
+        }
+        else if (timeSpan.TotalDays < 365)
+        {
+            var months = (int)(timeSpan.TotalDays / 30);
+            return months == 1 ? "1 month ago" : $"{months} months ago";
+        }
+        else
+        {
+            var years = (int)(timeSpan.TotalDays / 365);
+            return years == 1 ? "1 year ago" : $"{years} years ago";
+        }
+    }
+
+    /// <summary>
+    /// Navigates to the account edit page for the specified account ID.
+    /// </summary>
+    /// <param name="id">The account ID to edit</param>
     private void EditAccount(int id) => Navigation.NavigateTo($"/accounts/edit/{id}");
+
+    /// <summary>
+    /// Navigates to the account details page for the specified account ID.
+    /// </summary>
+    /// <param name="id">The account ID to view</param>
     private void ViewAccount(int id) => Navigation.NavigateTo($"/accounts/details/{id}");
 
+    /// <summary>
+    /// Deletes an account after user confirmation.
+    /// Shows JavaScript confirmation dialog and removes account from database.
+    /// </summary>
+    /// <param name="id">The account ID to delete</param>
     private async Task DeleteAccount(int id)
     {
+        // Show confirmation dialog using JavaScript interop
         bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Delete this account? This will also remove associated transactions.");
         if (!confirmed) return;
 
@@ -493,22 +651,27 @@
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
             var acc = await db.Accounts.FindAsync(id);
 
+            // Validate account exists
             if (acc == null)
             {
                 errors.Add("Account not found.");
                 return;
             }
 
+            // Security check - ensure user owns the account
             if (acc.UserId != currentUser?.Id)
             {
                 errors.Add("You are not authorized to delete this account.");
                 return;
             }
 
+            // Remove account from database
             db.Accounts.Remove(acc);
             await db.SaveChangesAsync();
+            
+            // Remove account from local list and update UI
             accounts.RemoveAll(a => a.Id == id);
-            StateHasChanged();
+            StateHasChanged(); // Trigger UI update
         }
         catch (Exception ex)
         {
@@ -516,6 +679,11 @@
         }
     }
 
+    /// <summary>
+    /// Returns the appropriate Font Awesome icon class based on account type.
+    /// </summary>
+    /// <param name="type">The account type (Checking, Savings, Credit Card, etc.)</param>
+    /// <returns>Font Awesome icon class string</returns>
     private string GetAccountIcon(string? type)
     {
         return type?.ToLower() switch
@@ -523,18 +691,23 @@
             "checking" => "fas fa-university",
             "savings" => "fas fa-piggy-bank",
             "credit" or "credit card" => "fas fa-credit-card",
-            _ => "fas fa-wallet"
+            _ => "fas fa-wallet" // Default icon
         };
     }
 
+    /// <summary>
+    /// Returns the appropriate background color for account icons based on account type.
+    /// </summary>
+    /// <param name="type">The account type</param>
+    /// <returns>Hex color code string</returns>
     private string GetAccountIconColor(string? type)
     {
         return type?.ToLower() switch
         {
-            "checking" => "#1976d2",
-            "savings" => "#28a745",
-            "credit" or "credit card" => "#f57c00",
-            _ => "#6c757d"
+            "checking" => "#1976d2", // Blue
+            "savings" => "#28a745",  // Green
+            "credit" or "credit card" => "#f57c00", // Orange
+            _ => "#6c757d"           // Default gray
         };
     }
 }

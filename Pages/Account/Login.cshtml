@@ -1,3 +1,5 @@
+@* File: Pages/Account/Login.cshtml *@
+@* Razor Page for user login interface *@
 @page
 @model BudgetBuddy.Pages.Account.LoginModel
 @{
@@ -5,9 +7,11 @@
     Layout = "Shared/_Layout";
 }
 
+
 @section Styles {
     <style>
         /* Login page specific styles - KEEP ALL ORIGINAL STYLING */
+        /* Base page styling */
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background-color: #f8f9fa;
@@ -21,12 +25,14 @@
             padding-top: 0 !important;
         }
         
+        /* Full viewport height container */
         .login-full-height {
             min-height: 100vh;
             margin-top: 10;
             padding-top: 0;
         }
         
+        /* Left section with decorative gradient and animated blob */
         .left-section {
             background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f500 100%);
             min-height: 100vh;
@@ -38,6 +44,7 @@
             padding: 0;
         }
         
+        /* Animated yellow blob for visual appeal */
         .yellow-blob {
             width: 350px;
             height: 350px;
@@ -69,6 +76,7 @@
             box-shadow: 0 8px 25px rgba(255, 213, 79, 0.3);
         }
         
+        /* Keyframe animation for blob morphing effect */
         @@keyframes blob {
             0%, 100% { border-radius: 50% 40% 60% 30%; }
             25% { border-radius: 30% 60% 40% 50%; }
@@ -76,6 +84,7 @@
             75% { border-radius: 40% 50% 30% 60%; }
         }
         
+        /* Right section containing the login form */
         .right-section {
             background: white;
             min-height: 100vh;
@@ -88,12 +97,14 @@
             margin-bottom: -48px;
         }
         
+        /* Form container with max width for better readability */
         .form-container {
             width: 100%;
             max-width: 400px;
             margin: 0 auto;
         }
         
+        /* Form title styling */
         .form-title {
             font-size: 1.75rem;
             font-weight: 600;
@@ -110,6 +121,7 @@
             display: block; /* Ensure label is on its own line */
         }
         
+        /* Custom form control styling */
         .login-form-control {
             background-color: #e9ecef;
             border: none;
@@ -121,12 +133,14 @@
             display: block; /* Ensure input is on its own line */
         }
         
+        /* Focus state for form controls */
         .login-form-control:focus {
             background-color: #e9ecef;
             border: 2px solid #007bff;
             box-shadow: none;
         }
         
+        /* Primary login button styling */
         .btn-login {
             background-color: #ffd54f;
             border: none;
@@ -139,31 +153,36 @@
             transition: all 0.3s ease;
         }
         
+        /* Hover effect for login button */
         .btn-login:hover {
             background-color: #ffcc02;
             color: #333;
             transform: translateY(-1px);
         }
         
+        /* Signup link styling */
         .signup-link {
             text-align: center;
             margin-bottom: 1.5rem;
             color: #6c757d;
         }
         
+        /* Signup link anchor styling */
         .signup-link a {
             color: #007bff;
             text-decoration: none;
             font-weight: 500;
         }
         
+        /* Divider between login form and social buttons */
         .divider {
             text-align: center;
             margin: 1.5rem 0;
-            color: #adb5bd;
+            color: #717273ff;
             position: relative;
         }
         
+        /* Divider line styling */
         .divider::before {
             content: '';
             position: absolute;
@@ -175,6 +194,7 @@
             z-index: 1;
         }
         
+        /* Divider text styling */
         .divider span {
             background: white;
             padding: 0 1rem;
@@ -182,12 +202,14 @@
             z-index: 2;
         }
         
+        /* Social buttons container */
         .social-buttons {
             display: flex;
             flex-direction: column;
             gap: 0.75rem;
         }
 
+        /* Base social button styling */
         .btn-social {
             padding: 0.75rem 1rem;
             border-radius: 8px;
@@ -204,12 +226,13 @@
 
         /* Google Button Styles */
         .google-btn {
-            background-color: #DB4437;
+            background-color: #9e1003ff;
             color: white;
         }
 
+        /* Google button hover state */
         .google-btn:hover {
-            background-color: #C33D2E;
+            background-color: #5b0b02ff;
             color: white;
             text-decoration: none;
             box-shadow: 0 2px 4px rgba(0,0,0,0.2);
@@ -226,6 +249,7 @@
             color: white;
         }
 
+        /* GitHub button hover state */
         .github-btn:hover {
             background-color: #2c3e50;
             color: white;
@@ -238,6 +262,7 @@
             color: white;
         }
 
+        /* Remember me checkbox styling */
         .remember-me {
             display: flex;
             align-items: center;
@@ -248,6 +273,7 @@
             margin-right: 0.5rem;
         }
         
+        /* Validation error summary styling */
         .validation-summary-errors ul {
             list-style: none;
             padding-left: 0;
@@ -255,6 +281,7 @@
             margin-bottom: 1.5rem;
         }
         
+        /* Individual field validation error styling */
         .field-validation-error {
             color: #dc3545;
             font-size: 0.875rem;
@@ -285,7 +312,7 @@
 
         /* NEW: Super Responsive Mobile Styles */
         
-        /* Tablet and below - show mobile blob */
+        /* Tablet and below - show mobile blob and hide desktop left section */
         @@media (max-width: 991.98px) {
             .left-section {
                 display: none !important;
@@ -312,6 +339,7 @@
                 animation: blob-mobile 8s infinite;
             }
             
+            /* Mobile-specific blob animation */
             @@keyframes blob-mobile {
                 0%, 100% { 
                     border-radius: 50% 40% 60% 30%; 
@@ -371,13 +399,19 @@
                 font-size: 1.3rem;
             }
         }
+
+        .form-check-label{
+            color: #2b2b2bff;
+        }
     </style>
 }
 
+@* Main login page structure *@
 <!-- FIX 2: Remove all extra spacing wrappers -->
 <div class="container-fluid p-0 login-page-wrapper">
     <div class="row g-0">
         
+        @* Left decorative section - hidden on mobile *@
         <div class="col-lg-6 left-section d-none d-lg-flex">
             <div class="yellow-blob">
                 <div class="navbar-brand d-flex align-items-center" style="text-decoration: none; color: inherit;">
@@ -387,17 +421,20 @@
             </div>
         </div>
 
+        @* Right section with login form - always visible *@
         <div class="col-lg-6 right-section col-12">
             <div class="form-container">
-                <!-- NEW: Mobile Yellow Blob - appears on tablets and phones -->
+                @* NEW: Mobile Yellow Blob - appears on tablets and phones *@
                 <div class="yellow-blob-mobile d-lg-none">
                     <div style="text-decoration: none; color: inherit;">
                         <i class="fas fa-chart-line text-primary me-2"></i>
                     </div>
                 </div>
                 
+                @* Page title *@
                 <h2 class="form-title">Login to Your Account</h2>
                 
+                @* Validation summary - displays model state errors *@
                 @if (!ViewData.ModelState.IsValid)
                 {
                     <div class="validation-summary-errors">
@@ -411,9 +448,12 @@
                     </div>
                 }
                 
+                @* Login form *@
                 <form method="post">
+                    @* Anti-forgery token for security *@
                     @Html.AntiForgeryToken()
                     
+                    @* Email input field *@
                     <!-- FIX 1: Proper label above input structure -->
                     <div class="form-group">
                         <label class="form-label" for="Input_Email">Email</label>
@@ -423,6 +463,7 @@
                         <span asp-validation-for="Input.Email" class="field-validation-error"></span>
                     </div>
                     
+                    @* Password input field *@
                     <div class="form-group">
                         <label class="form-label" for="Input_Password">Password</label>
                         <input type="password" id="Input_Password" name="Input.Password" class="login-form-control" 
@@ -430,37 +471,46 @@
                         <span asp-validation-for="Input.Password" class="field-validation-error"></span>
                     </div>
                     
+                    @* Remember me checkbox *@
                     <div class="remember-me">
                         <input type="checkbox" id="Input_RememberMe" name="Input.RememberMe" value="true" @(Model.Input?.RememberMe == true ? "checked" : "") />
                         <label class="form-check-label" for="Input_RememberMe">Remember me</label>
                     </div>
                     
+                    @* Submit button *@
                     <button type="submit" class="btn btn-login">Login</button>
                 </form>
                 
+                @* Registration link for new users *@
                 <div class="signup-link">
-                    Don't have an account? <a asp-page="./Register">Sign up</a>
+                    Don't have an account? 
+                    <a href="/Account/Register">Sign up</a>
                 </div>
                 
+                @* Divider between form and social login options *@
                 <div class="divider">
                     <span>— OR —</span>
                 </div>
                 
+                @* Social login buttons *@
                 <div class="social-buttons">
+                    @* Google OAuth login *@
                     <a href="/Account/ExternalLogin?provider=Google&returnUrl=@Model.ReturnUrl" class="btn-social google-btn">
                         <i class="fab fa-google"></i> Login with Google
                     </a>
                     
-                    <a href="/Account/ExternalLogin?provider=GitHub&returnUrl=@Model.ReturnUrl" class="btn-social github-btn">
+                    @* GitHub OAuth login *@
+                    <!-- <a href="/Account/ExternalLogin?provider=GitHub&returnUrl=@Model.ReturnUrl" class="btn-social github-btn">
                             <i class="fab fa-github"></i> Login with GitHub
                         </a>
-                    </div>
+                    </div> -->
 
             </div>
         </div>
     </div>
 </div>
 
+@* Validation scripts partial view *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

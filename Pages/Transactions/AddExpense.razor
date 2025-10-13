@@ -1,8 +1,10 @@
-
+@* File: Pages/Expense.razor *@
+@* Blazor component for adding and editing expense transactions *@
+@* Supports both create and edit modes using route parameter *@
 @page "/expense"
 @page "/expense/{Id:int}"
 @layout MainLayout
-
+@* Namespace imports for models, data context, and authentication *@
 @using BudgetBuddy.Models
 @using BudgetBuddy.Data
 @using BudgetBuddy.Models.ViewModels
@@ -11,30 +13,38 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Authorization
+@* Service injections for dependency resolution, navigation, and JavaScript interop *@
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
-
+@* Authorization attribute - requires user to be authenticated *@
 @attribute [Authorize]
 
+@* Page title for browser tab *@
 <PageTitle>BudgetBuddy - Add Expense</PageTitle>
 
+@* Component-specific CSS styles *@
 <style>
+    /* Base page styling */
     body { background-color: #f8f9fa !important; }
     .container-fluid { background-color: transparent !important; }
 
-    /* Custom Add Expense Button */
+    /* Custom Add Expense Button with red theme */
     .btn-expense {
-        background-color: #dc3545;
+        background-color: #dc3545; /* Red color for expense actions */
         color: white;
         font-weight: 600;
         border-radius: 8px;
         padding: 0.5rem 1.5rem;
         transition: background-color 0.3s ease, transform 0.2s ease;
     }
-    .btn-expense:hover { background-color: #c82333; transform: translateY(-2px); }
+    .btn-expense:hover { 
+        background-color: #c82333; /* Darker red on hover */
+        transform: translateY(-2px); /* Lift effect on hover */
+    }
     .btn-expense i { color: white; }
 
+    /* Text and header styling */
     .fw-bold { color: #000; }
     .page-header {
         background: white;
@@ -46,6 +56,7 @@
         margin-bottom: 2rem;
     }
 
+    /* Back link styling */
     .back-link {
         color: #6c757d;
         text-decoration: none;
@@ -54,8 +65,12 @@
         display: inline-block;
         transition: color 0.3s ease;
     }
-    .back-link:hover { color: #495057; text-decoration: none; }
+    .back-link:hover { 
+        color: #495057; 
+        text-decoration: none; 
+    }
 
+    /* Form container styling */
     .form-container {
         background: white;
         border-radius: 12px;
@@ -64,16 +79,22 @@
     }
 </style>
 
-<div class="container-fluid px-4 py-4">
+@* Main component container *@
+<div class="container px-4 py-4">
+    @* Page header with navigation and title *@
     <div class="page-header">
+        @* Back to dashboard link *@
         <a class="back-link" href="/dashboard">
             <i class="fas fa-arrow-left"></i> Back to Dashboard
         </a>
+        @* Dynamic page title based on mode (add/edit) *@
         <h1 class="h3 mb-0 fw-bold">@pageTitle</h1>
         <p class="text-muted mb-0">@pageSubtitle</p>
     </div>
 
+    @* Form container *@
     <div class="form-container">
+        @* Loading state - shows spinner while user data is being fetched *@
         @if (isLoadingUser)
         {
             <div class="text-center py-4">
@@ -81,6 +102,7 @@
                 <div class="text-muted mt-2">Loading user...</div>
             </div>
         }
+        @* Unauthenticated state - shows warning if user not found *@
         else if (currentUser == null)
         {
             <div class="alert alert-warning text-center">
@@ -91,20 +113,24 @@
                 </div>
             </div>
         }
+        @* Authenticated state - shows expense form *@
         else
         {
+            @* EditForm with validation and event handlers *@
             <EditForm Model="vm" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="HandleInvalidSubmit">
+                @* Data annotations validator for model validation *@
                 <DataAnnotationsValidator />
+                @* Validation summary to display all validation errors *@
                 <ValidationSummary class="text-danger" />
 
-                <!-- Description -->
+                <!-- Description Field -->
                 <div class="mb-3">
                     <label class="form-label">Description</label>
                     <InputText class="form-control" @bind-Value="vm.Description" />
                     <ValidationMessage For="@(() => vm.Description)" class="text-danger small" />
                 </div>
 
-                <!-- Amount -->
+                <!-- Amount Field with currency formatting -->
                 <div class="mb-3">
                     <label class="form-label">Amount</label>
                     <div class="input-group">
@@ -114,16 +140,17 @@
                     <ValidationMessage For="@(() => vm.Amount)" class="text-danger small" />
                 </div>
 
-                <!-- Date -->
+                <!-- Date Field -->
                 <div class="mb-3">
                     <label class="form-label">Date</label>
                     <InputDate class="form-control" @bind-Value="vm.Date" />
                     <ValidationMessage For="@(() => vm.Date)" class="text-danger small" />
                 </div>
 
-                <!-- Category -->
+                <!-- Category Selection -->
                 <div class="mb-3">
                     <label class="form-label">Category</label>
+                    @* Handle case when no categories are available *@
                     @if (categories == null || !categories.Any())
                     {
                         <div class="alert alert-info">No categories available.</div>
@@ -144,13 +171,15 @@
                     }
                 </div>
 
-                <!-- Account -->
+                <!-- Account Selection -->
                 <div class="mb-3">
                     <label class="form-label">Account</label>
+                    @* Handle case when no accounts are available *@
                     @if (accounts == null || !accounts.Any())
                     {
                         <div class="alert alert-info">
                             No accounts yet.
+                            @* Link to create new account *@
                             <a class="btn btn-dark btn-sm ms-2 px-3" href="/accounts/create">
                                 <i class="fas fa-plus me-1"></i>New Account
                             </a>
@@ -172,8 +201,11 @@
                     }
                 </div>
 
+                @* Form action buttons *@
                 <div class="d-flex gap-3 justify-content-end mt-3">
+                    @* Cancel button - navigates back without saving *@
                     <button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button>
+                    @* Submit button - dynamic text/icon based on mode *@
                     <button type="submit" class="btn btn-expense">
                         <i class="fas @(isEdit ? "fa-edit" : "fa-plus") me-2"></i>
                         @(isEdit ? "Update Expense" : "Add Expense")
@@ -181,6 +213,7 @@
                 </div>
             </EditForm>
 
+            @* Error message display *@
             @if (errors.Any())
             {
                 <div class="alert alert-danger mt-3">
@@ -189,6 +222,8 @@
                     </ul>
                 </div>
             }
+
+            @* Success message display *@
             @if (!string.IsNullOrEmpty(successMessage))
             {
                 <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
@@ -200,30 +235,40 @@
     </div>
 </div>
 
+@* C# code block containing component logic *@
 @code {
-    [Parameter] public int? Id { get; set; }
-    private AddExpenseViewModel vm = new();
-    private User? currentUser;
-    private List<Category>? categories;
-    private List<Account>? accounts;
-    private bool isLoadingUser = true;
-    private bool isEdit = false;
-    private List<string> errors = new();
-    private string successMessage = string.Empty;
-    private string pageTitle = "Add Expense";
-    private string pageSubtitle = "Create an expense entry to track your spending";
+    // Component parameters and state variables
+    [Parameter] public int? Id { get; set; } // Optional route parameter for edit mode
+    private AddExpenseViewModel vm = new(); // ViewModel for form data
+    private User? currentUser; // Current authenticated user
+    private List<Category>? categories; // Available categories for dropdown
+    private List<Account>? accounts; // User's accounts for dropdown
+    private bool isLoadingUser = true; // Loading state for user authentication
+    private bool isEdit = false; // Flag indicating edit mode
+    private List<string> errors = new(); // Collection of error messages
+    private string successMessage = string.Empty; // Success feedback message
+    private string pageTitle = "Add Expense"; // Dynamic page title
+    private string pageSubtitle = "Create an expense entry to track your spending"; // Dynamic page subtitle
 
+    /// <summary>
+    /// Lifecycle method called when the component is initialized.
+    /// Loads user authentication, dropdown lists, and existing expense data if in edit mode.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        await LoadCurrentUser();
+        await LoadCurrentUser(); // Load current user for authentication
         if (currentUser != null)
         {
-            await LoadLists();
-            if (Id.HasValue) await LoadExistingExpense(Id.Value);
+            await LoadLists(); // Load categories and accounts for dropdowns
+            if (Id.HasValue) await LoadExistingExpense(Id.Value); // Load existing expense if editing
         }
-        isLoadingUser = false;
+        isLoadingUser = false; // Mark user loading as complete
     }
 
+    /// <summary>
+    /// Loads the currently authenticated user from ASP.NET Core Identity.
+    /// Redirects to login if user is not authenticated.
+    /// </summary>
     private async Task LoadCurrentUser()
     {
         try
@@ -234,11 +279,16 @@
 
             if (user.Identity?.IsAuthenticated == true)
             {
+                // Create scope for service resolution with proper lifetime management
                 using var scope = Services.CreateScope();
                 var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
                 currentUser = await userManager.GetUserAsync(user);
             }
-            else Navigation.NavigateTo("/Account/Login", true);
+            else 
+            {
+                // Redirect to login if not authenticated
+                Navigation.NavigateTo("/Account/Login", true);
+            }
         }
         catch (Exception ex)
         {
@@ -246,6 +296,10 @@
         }
     }
 
+    /// <summary>
+    /// Loads categories and accounts for the form dropdowns.
+    /// Categories are available to all users, accounts are user-specific.
+    /// </summary>
     private async Task LoadLists()
     {
         try
@@ -253,12 +307,12 @@
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
 
-            // Categories available to all users
+            // Load all categories (shared across users)
             categories = await db.Categories
                 .OrderBy(c => c.Name)
                 .ToListAsync();
 
-            // Accounts linked to logged-in user
+            // Load only accounts belonging to the current user
             accounts = await db.Accounts
                 .Where(a => a.UserId == currentUser!.Id)
                 .OrderBy(a => a.Name)
@@ -270,27 +324,36 @@
         }
     }
 
+    /// <summary>
+    /// Loads an existing expense transaction for editing.
+    /// Only loads expenses that belong to the current authenticated user.
+    /// </summary>
+    /// <param name="id">The transaction ID to load</param>
     private async Task LoadExistingExpense(int id)
     {
         try
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
+            // Find expense transaction that matches ID, is an expense, and belongs to current user
             var tx = await db.Transactions
                 .Include(t => t.Category)
                 .Include(t => t.Account)
                 .FirstOrDefaultAsync(t => t.Id == id && !t.IsIncome && t.UserId == currentUser!.Id);
 
+            // Validate transaction exists and user has access
             if (tx == null)
             {
                 errors.Add("Transaction not found or you don't have access to edit it.");
                 return;
             }
 
+            // Switch to edit mode and update UI
             isEdit = true;
             pageTitle = "Update Expense";
             pageSubtitle = "Update an expense entry to track your spending";
 
+            // Populate view model with existing transaction data
             vm = new AddExpenseViewModel
             {
                 Id = tx.Id,
@@ -307,15 +370,24 @@
         }
     }
 
+    /// <summary>
+    /// Handles form submission when validation passes.
+    /// Creates a new expense or updates an existing one based on mode.
+    /// </summary>
     private async Task HandleValidSubmit()
     {
+        // Clear previous messages
         errors.Clear();
         successMessage = string.Empty;
+        
+        // Validate user is still authenticated
         if (currentUser == null)
         {
             errors.Add("User not found. Please login again.");
             return;
         }
+        
+        // Additional business validation
         if (vm.Amount <= 0)
         {
             errors.Add("Amount must be greater than zero.");
@@ -327,15 +399,20 @@
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
 
+            // EDIT MODE: Update existing expense
             if (isEdit && vm.Id > 0)
             {
-                var tx = await db.Transactions.FirstOrDefaultAsync(t => t.Id == vm.Id && t.UserId == currentUser.Id && !t.IsIncome);
+                // Find existing transaction and verify ownership
+                var tx = await db.Transactions.FirstOrDefaultAsync(
+                    t => t.Id == vm.Id && t.UserId == currentUser.Id && !t.IsIncome);
+                
                 if (tx == null)
                 {
                     errors.Add("Expense not found or access denied.");
                     return;
                 }
 
+                // Update transaction properties
                 tx.Description = vm.Description ?? string.Empty;
                 tx.Amount = vm.Amount;
                 tx.Date = vm.Date;
@@ -346,27 +423,36 @@
                 await db.SaveChangesAsync();
 
                 successMessage = "Expense updated successfully.";
+                
+                // Brief delay to show success message, then redirect
                 await Task.Delay(800);
                 Navigation.NavigateTo("/dashboard");
             }
+            // CREATE MODE: Add new expense
             else
             {
+                // Create new transaction entity
                 var newTx = new Transaction
                 {
                     Description = vm.Description ?? string.Empty,
                     Amount = vm.Amount,
-                    Date = vm.Date == default ? DateTime.Now : vm.Date,
+                    Date = vm.Date == default ? DateTime.Now : vm.Date, // Use current date if not provided
                     CategoryId = vm.CategoryId,
                     AccountId = vm.AccountId,
-                    IsIncome = false,
-                    UserId = currentUser.Id
+                    IsIncome = false, // This is an expense transaction
+                    UserId = currentUser.Id // Associate with current user
                 };
 
+                // Save to database
                 db.Transactions.Add(newTx);
                 await db.SaveChangesAsync();
 
                 successMessage = "Expense created successfully.";
+                
+                // Reset form for potential new entries
                 vm = new AddExpenseViewModel();
+                
+                // Brief delay to show success message, then redirect
                 await Task.Delay(800);
                 Navigation.NavigateTo("/dashboard");
             }
@@ -377,6 +463,20 @@
         }
     }
 
-    private void HandleInvalidSubmit() => errors.Add("Please fix the validation errors above.");
-    private void Cancel() => Navigation.NavigateTo("/dashboard");
+    /// <summary>
+    /// Handles form submission when validation fails.
+    /// Provides user feedback about validation errors.
+    /// </summary>
+    private void HandleInvalidSubmit()
+    {
+        errors.Add("Please fix the validation errors above.");
+    }
+
+    /// <summary>
+    /// Cancels the expense creation/editing process and navigates back to dashboard.
+    /// </summary>
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/dashboard");
+    }
 }

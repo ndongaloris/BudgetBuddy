@@ -1,19 +1,29 @@
-@* File: Pages/Account/ExternalLoginConfirmation.cshtml *@
+@* ================================================================
+File: Pages/Account/ExternalLoginConfirmation.cshtml
+Description: Allows users who sign in via external providers (e.g., Google, GitHub)
+             to complete their registration by confirming name and email.
+================================================================ *@
 
 @page
 @model BudgetBuddy.Pages.Account.ExternalLoginConfirmationModel
+
 @{
+    // Page metadata and layout configuration
     ViewData["Title"] = "Complete Registration";
     Layout = "Shared/_Layout";
 }
 
 @section Styles {
     <style>
+        /* ==============================
+           General Page Styling
+           ============================== */
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background-color: #f8f9fa;
         }
         
+        /* Centered registration container */
         .registration-container {
             background: white;
             padding: 2rem;
@@ -23,6 +33,7 @@
             margin: 2rem auto;
         }
         
+        /* Header text styling */
         .form-title {
             font-size: 1.5rem;
             font-weight: 600;
@@ -31,6 +42,7 @@
             text-align: center;
         }
         
+        /* Label and input styles */
         .form-label {
             font-weight: 500;
             color: #495057;
@@ -45,7 +57,8 @@
             font-size: 0.95rem;
             margin-bottom: 1.25rem;
         }
-        
+
+        /* Submit button */
         .btn-complete {
             background-color: #ffd54f;
             border: none;
@@ -56,18 +69,21 @@
             width: 100%;
             transition: all 0.3s ease;
         }
-        
+
         .btn-complete:hover {
             background-color: #ffcc02;
             color: #333;
             transform: translateY(-1px);
         }
-        
+
+        /* ==============================
+           Profile Preview Styles
+           ============================== */
         .profile-preview {
             text-align: center;
             margin-bottom: 1.5rem;
         }
-        
+
         .profile-image {
             width: 80px;
             height: 80px;
@@ -75,7 +91,8 @@
             object-fit: cover;
             margin-bottom: 1rem;
         }
-        
+
+        /* Fallback for when no profile image exists */
         .profile-initials {
             width: 80px;
             height: 80px;
@@ -89,12 +106,13 @@
             font-weight: 600;
             margin: 0 auto 1rem auto;
         }
-        
+
+        /* Validation and provider badge styles */
         .text-danger {
             color: #dc3545;
             font-size: 0.875rem;
         }
-        
+
         .provider-badge {
             background-color: #e9ecef;
             padding: 0.5rem 1rem;
@@ -112,12 +130,18 @@
     </style>
 }
 
+<!-- ==============================
+     Main Registration Form
+     ============================== -->
 <div class="container-fluid p-0">
     <div class="row g-0">
         <div class="col-12">
             <div class="registration-container">
+                
+                <!-- Form header -->
                 <h2 class="form-title">Complete Your Registration</h2>
                 
+                <!-- Display external provider name (e.g., "Signed in with Google") -->
                 <div class="text-center mb-3">
                     <span class="provider-badge">
                         <i class="fab fa-@(Model.ProviderDisplayName?.ToLower() ?? "external-link") me-2"></i>
@@ -125,13 +149,16 @@
                     </span>
                 </div>
                 
+                <!-- User profile preview -->
                 <div class="profile-preview">
                     @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
                     {
+                        <!-- Show provider’s profile image -->
                         <img src="@Model.ProfileImageUrl" alt="Profile" class="profile-image">
                     }
                     else
                     {
+                        <!-- Show generated initials if no image -->
                         <div class="profile-initials">
                             @GetInitials(Model.Input?.FullName)
                         </div>
@@ -139,6 +166,7 @@
                     <p class="text-muted">Please confirm your details to complete registration</p>
                 </div>
                 
+                <!-- Validation error display -->
                 @if (!ViewData.ModelState.IsValid)
                 {
                     <div class="validation-summary-errors">
@@ -152,9 +180,13 @@
                     </div>
                 }
                 
+                <!-- ==============================
+                     Registration Form Fields
+                     ============================== -->
                 <form method="post">
                     @Html.AntiForgeryToken()
                     
+                    <!-- Full Name input -->
                     <div class="form-group">
                         <label class="form-label" for="Input_FullName">Full Name</label>
                         <input type="text" id="Input_FullName" name="Input.FullName" class="form-control" 
@@ -163,15 +195,19 @@
                         <span asp-validation-for="Input.FullName" class="text-danger"></span>
                     </div>
                     
+                    <!-- Read-only email field (pre-filled by provider) -->
                     <div class="form-group">
                         <label class="form-label" for="Input_Email">Email</label>
                         <input type="email" id="Input_Email" name="Input.Email" class="form-control" 
                                value="@Model.Input?.Email" readonly>
                         <small class="text-muted">Email provided by @Model.ProviderDisplayName</small>
+                        
+                        <!-- Hidden fields to persist data -->
                         <input type="hidden" asp-for="Input.Email" />
                         <input type="hidden" asp-for="Input.ProfileImageUrl" />
                     </div>
                     
+                    <!-- Submit button -->
                     <button type="submit" class="btn btn-complete">Complete Registration</button>
                 </form>
             </div>
@@ -179,20 +215,26 @@
     </div>
 </div>
 
+<!-- Include client-side validation scripts -->
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
 
 @functions {
+    // ============================================================
+    // Utility: Extracts user initials from their full name
+    // Used when external provider doesn't supply a profile picture
+    // ============================================================
     private string GetInitials(string fullName)
     {
         if (string.IsNullOrWhiteSpace(fullName))
-            return "U";
-            
+            return "U"; // Default fallback for 'Unknown'
+
         var names = fullName.Split(' ');
         if (names.Length == 1)
             return names[0][0].ToString().ToUpper();
-            
+
+        // Combine first and last initials (e.g., "John Doe" -> "JD")
         return (names[0][0].ToString() + names[^1][0].ToString()).ToUpper();
     }
 }

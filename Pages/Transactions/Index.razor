@@ -1,6 +1,9 @@
+@* File: Pages/Transactions.razor *@
+@* Blazor component for displaying, filtering, and managing financial transactions *@
+@* Provides comprehensive transaction overview with filtering, pagination, and export capabilities *@
 @page "/transactions"
 @layout MainLayout
-
+@* Namespace imports for models, data context, and authentication *@
 @using BudgetBuddy.Models
 @using BudgetBuddy.Data
 @using Microsoft.EntityFrameworkCore
@@ -8,17 +11,21 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Authorization
 @using System.Text
+@* Service injections for authentication, user management, navigation, and JavaScript interop *@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject UserManager<User> UserManager
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
 @inject IServiceProvider Services
-
+@* Authorization attribute - requires user to be authenticated *@
 @attribute [Authorize]
 
+@* Page title for browser tab *@
 <PageTitle>BudgetBuddy - Transactions</PageTitle>
 
+@* Component-specific CSS styles with comprehensive responsive design *@
 <style>
+    /* Base page styling */
     body {
         background-color: #f8f9fa !important;
     }
@@ -27,9 +34,11 @@
         background-color: transparent !important;
     }
 
-    .text-balance-negative { color: #cc7000; } /* dark orange */
-    .text-balance-positive { color: #007bff; } /* blue */
+    /* Color coding for financial values */
+    .text-balance-negative { color: #cc7000; } /* dark orange for negative balances */
+    .text-balance-positive { color: #007bff; } /* blue for positive balances */
 
+    /* Summary cards grid layout */
     .summary-cards {
         display: grid;
         grid-template-columns: repeat(4, 1fr); /* 4 equal-width cards */
@@ -37,6 +46,7 @@
         margin-bottom: 1rem;
     }
 
+    /* Individual summary card styling */
     .summary-card {
         background: white;
         padding: 1rem;
@@ -45,27 +55,84 @@
         text-align: center;
     }
 
+    /* Export icon sizing */
     .fa-download {
         font-size: 20px;
     }
 
+    /* Summary card typography */
     .summary-title { color:#6c757d; font-size:0.95rem; }
     .summary-value { font-size:1.25rem; font-weight:700; margin-top:0.25rem; }
 
-    .transactions-container { background:white; padding:1rem; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.12); }
-    .transaction-item { display:flex; align-items:center; gap:1rem; padding:0.75rem 0; border-bottom:1px solid #f1f1f1; }
+    /* Transactions container styling */
+    .transactions-container { 
+        background:white; 
+        padding:1rem; 
+        border-radius:8px; 
+        box-shadow:0 2px 6px rgba(0,0,0,0.12); 
+    }
+    
+    /* Individual transaction item styling */
+    .transaction-item { 
+        display:flex; 
+        align-items:center; 
+        gap:1rem; 
+        padding:0.75rem 0; 
+        border-bottom:1px solid #f1f1f1; 
+    }
     .transaction-item:last-child { border-bottom: none; }
-    .transaction-icon { width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:600; }
+    
+    /* Transaction icon styling */
+    .transaction-icon { 
+        width:40px; 
+        height:40px; 
+        border-radius:8px; 
+        display:flex; 
+        align-items:center; 
+        justify-content:center; 
+        font-weight:600; 
+    }
+    
+    /* Transaction details area */
     .transaction-details { flex:1; }
-    .transaction-meta { color:#6c757d; font-size:0.85rem; margin-top:0.25rem; display:flex; gap:1rem; flex-wrap:wrap; }
-    .transaction-amount { min-width:110px; text-align:right; font-weight:700; }
-    .transaction-amount.positive { color:#28a745; }
-    .transaction-amount.negative { color:#dc3545; }
-    .btn-action { background:none; border:none; color:#6c757d; padding:4px 6px; }
+    
+    /* Transaction metadata styling */
+    .transaction-meta { 
+        color:#6c757d; 
+        font-size:0.85rem; 
+        margin-top:0.25rem; 
+        display:flex; 
+        gap:1rem; 
+        flex-wrap:wrap; 
+    }
+    
+    /* Transaction amount styling with color coding */
+    .transaction-amount { 
+        min-width:110px; 
+        text-align:right; 
+        font-weight:700; 
+    }
+    .transaction-amount.positive { color:#28a745; } /* Green for income */
+    .transaction-amount.negative { color:#dc3545; } /* Red for expenses */
+    
+    /* Action buttons styling */
+    .btn-action { 
+        background:none; 
+        border:none; 
+        color:#6c757d; 
+        padding:4px 6px; 
+    }
     .btn-action:hover { color:#000; }
 
-    .pagination-container { margin-top:1rem; display:flex; justify-content:space-between; align-items:center; }
+    /* Pagination container */
+    .pagination-container { 
+        margin-top:1rem; 
+        display:flex; 
+        justify-content:space-between; 
+        align-items:center; 
+    }
 
+    /* Form select styling adjustments */
     .form-select {
         padding:7px;
         margin-top:18px;
@@ -84,7 +151,7 @@
     /* Medium devices (tablets, 992px and down) */
     @@media (max-width: 992px) {
         .summary-cards {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr); /* 2 columns on tablets */
             gap: 0.75rem;
         }
 
@@ -127,7 +194,7 @@
         }
 
         .summary-cards {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr; /* Single column on mobile */
             gap: 0.5rem;
         }
 
@@ -393,7 +460,7 @@
                 background-color: #f8f9fa !important;
             }
             .summary-card, .transactions-container {
-                background-color: #000;
+                /* background-color: #000; */
                 color: #e2e8f0;
             }
 
@@ -445,15 +512,18 @@
         }
     }
 
+    /* Filter button spacing */
     .btn-filter, .btn-clear{
         margin-top:35px;
         margin-bottom:35px;
     }
 
+    /* Search input spacing */
     .searching{
         padding:7px; margin-top:11px;"
     }
 
+    /* Text color overrides */
     .filter-transaction{
         color:#000 !important;
     }
@@ -465,18 +535,23 @@
 </style>
 
 
-<div class="container-fluid px-4 py-4">
-    <!-- Header -->
+@* Main component container *@
+<div class="container px-4 py-4">
+    <!-- Header Section -->
     <div class="page-header mb-3">
         <div class="d-flex justify-content-between align-items-center">
             <div>
+                @* Page title and description *@
                 <h1 class="h3 mb-0 fw-bold" style="color:black">All Transactions</h1>
                 <p class="text-muted mb-0">View and manage all your financial transactions</p>
             </div>
+            @* Action buttons for adding new transactions *@
             <div class="d-flex gap-2">
+                @* Add Income button - navigates to income creation page *@
                 <button class="btn btn-success" @onclick="@(() => Navigation.NavigateTo("/income"))">
                     <i class="fas fa-plus me-2"></i>Add Income
                 </button>
+                @* Add Expense button - navigates to expense creation page *@
                 <button class="btn btn-danger" @onclick="@(() => Navigation.NavigateTo("/expense"))">
                     <i class="fas fa-plus me-2"></i>Add Expense
                 </button>
@@ -484,32 +559,37 @@
         </div>
     </div>
 
-    <!-- Summary Cards -->
+    <!-- Summary Cards Section -->
     <div class="summary-cards">
+        @* Total Income Card *@
         <div class="summary-card">
             <div class="summary-title">Total Income</div>
             <div class="summary-value" style="color:green;">@totalIncome.ToString("C")</div>
         </div>
+        @* Total Expenses Card *@
         <div class="summary-card">
             <div class="summary-title">Total Expenses</div>
             <div class="summary-value" style="color:red;">@totalExpenses.ToString("C")</div>
         </div>
+        @* Net Balance Card with conditional coloring *@
         <div class="summary-card">
             <div class="summary-title">Net Balance</div>
             <div class="summary-value @(netBalance < 0 ? "text-danger" : "text-success")">
                 @(netBalance < 0 ? "-" + Math.Abs(netBalance).ToString("C") : netBalance.ToString("C"))
             </div>
         </div>
+        @* Transaction Count Card *@
         <div class="summary-card">
             <div class="summary-title">Transactions</div>
             <div class="summary-value">@transactionsCount</div>
         </div>
     </div>
 
-    <!-- Filters -->
+    <!-- Filters Section -->
     <div class="filters-container mb-3">
         <h5 class="mb-3 filter-transaction">Filter Transactions</h5>
         <div class="row g-3">
+            @* Date Range Filter *@
             <div class="col-md-3">
                 <label class="">Date Range</label>
                 <select class="form-select date-range" @bind="filterDateRange">
@@ -522,6 +602,7 @@
                 </select>
             </div>
 
+            @* Transaction Type Filter *@
             <div class="col-md-3">
                 <label>Type</label>
                 <select class="form-select all-types" @bind="filterType">
@@ -531,6 +612,7 @@
                 </select>
             </div>
 
+            @* Category Filter *@
             <div class="col-md-3">
                 <label>Category</label>
                 <select class="form-select new-gap" @bind="filterCategoryId">
@@ -545,45 +627,38 @@
                 </select>
             </div>
 
+            @* Search Filter *@
             <div class="col-md-3">
                 <label class="filter-label new-gap">Search</label>
                 <input type="text" class="form-control searching" placeholder="Search transactions..." @bind="filterSearch" />
             </div>
         </div>
 
+        @* Filter Action Buttons *@
         <div class="d-flex gap-2 mt-3">
+            @* Apply Filters button *@
             <button class="btn btn-filter btn-primary btn-sm" @onclick="ApplyFilters">
                 <i class="fas fa-filter me-2"></i>Apply Filters
             </button>
+            @* Clear Filters button *@
             <button class="btn btn-clear btn-outline-secondary btn-sm" @onclick="ClearFilters">
                 <i class="fas fa-times me-2"></i>Clear All
             </button>
-
-            <!-- <button class="btn btn-outline-secondary ms-auto btn-sm" @onclick="ExportToCsv">
-                <i class="fas fa-download me-1"></i>Export CSV
-            </button> -->
-
-            <!-- <select class="form-select form-select-sm ms-2" style="width:auto;" @bind="sort">
-                <option value="date_desc">Sort by Date (newest)</option>
-                <option value="date_asc">Sort by Date (oldest)</option>
-                <option value="amount_desc">Amount (high→low)</option>
-                <option value="amount_asc">Amount (low→high)</option>
-                <option value="category_asc">Category (A→Z)</option>
-                <option value="category_desc">Category (Z→A)</option>
-            </select> -->
         </div>
     </div>
 
-    <!-- Transactions -->
+    <!-- Transactions List Section -->
     <div class="transactions-container mt-3">
+        @* Transactions Header with Export and Sort Controls *@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="mb-0 recent-transaction">Recent Transactions</h5>
             <div class="d-flex gap-2 align-items-center">
-               
+               @* Export to CSV button *@
                <button class="btn btn-sm btn-outline-secondary csv-export" @onclick="ExportToCsv">
                     <i class="fas fa-download me-1"></i>Export CSV
                 </button>
                 
+                @* Sort dropdown *@
                 <select class="form-select form-select-sm ms-2 new-sort" style="width:auto;" @bind="sort">
                 <option value="date_desc">Sort by Date (newest)</option>
                 <option value="date_asc">Sort by Date (oldest)</option>
@@ -592,6 +667,7 @@
                 <option value="category_asc">Category (A→Z)</option>
                 <option value="category_desc">Category (Z→A)</option>
             </select>
+                @* Page size dropdown *@
                 <select class="form-select form-select-sm" style="width:auto;" @bind="pageSize">
                     <option value="5">5 / page</option>
                     <option value="10">10 / page</option>
@@ -601,7 +677,9 @@
             </div>
         </div>
 
+        @* Transactions List *@
         <div id="transactionsList">
+            @* Loading State *@
             @if (isLoading)
             {
                 <div class="text-center py-3">
@@ -611,26 +689,31 @@
                     <p class="text-muted mt-2">Loading transactions...</p>
                 </div>
             }
+            @* Empty State *@
             else if (transactions == null || !transactions.Any())
             {
                 <div class="text-center py-4 text-muted">
                     <i class="fas fa-receipt fa-2x mb-3"></i>
                     <p>No transactions found.</p>
+                    @* Helpful message when filters are active *@
                     @if (HasActiveFilters)
                     {
                         <p class="small">Try clearing your filters to see more results.</p>
                     }
                 </div>
             }
+            @* Transactions List *@
             else
             {
                 @foreach (var tx in transactions)
                 {
                     <div class="transaction-item">
+                        @* Transaction icon with conditional coloring *@
                         <div class="transaction-icon" style="background-color:@(tx.IsIncome ? "#d4edda" : "#f8d7da"); color:@(tx.IsIncome ? "#155724" : "#721c24");">
                             @GetInitials(tx.Description)
                         </div>
 
+                        @* Transaction details *@
                         <div class="transaction-details">
                             <div class="transaction-name">@tx.Description</div>
                             <div class="transaction-meta">
@@ -640,14 +723,18 @@
                             </div>
                         </div>
 
+                        @* Transaction amount with conditional coloring *@
                         <div class="transaction-amount @(tx.IsIncome ? "positive" : "negative")">
                             @(tx.IsIncome ? "+" : "-")@tx.Amount.ToString("C")
                         </div>
 
+                        @* Transaction action buttons *@
                         <div class="transaction-actions d-flex align-items-center">
+                            @* Edit button *@
                             <button class="btn-action" title="Edit" @onclick="() => OnEdit(tx)">
                                 <i class="fas fa-edit"></i>
                             </button>
+                            @* Delete button *@
                             <button class="btn-action text-danger" title="Delete" @onclick="() => OnDelete(tx)">
                                 <i class="fas fa-trash"></i>
                             </button>
@@ -657,24 +744,29 @@
             }
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination Controls -->
         @if (transactionsCount > 0)
         {
             <div class="pagination-container">
+                @* Results information *@
                 <div class="results-info">
                     Showing @((currentPage - 1) * pageSize + 1)-@Math.Min(currentPage * pageSize, transactionsCount) of @transactionsCount result(s)
                 </div>
+                @* Pagination navigation *@
                 <nav>
                     <ul class="pagination pagination-sm mb-0">
+                        @* Previous page button *@
                         <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
                             <button class="page-link" @onclick="() => GoToPage(currentPage - 1)" disabled="@(currentPage <= 1)">Previous</button>
                         </li>
+                        @* Page number buttons *@
                         @for (int p = Math.Max(1, currentPage - 2); p <= Math.Min(totalPages, currentPage + 2); p++)
                         {
                             <li class="page-item @(p == currentPage ? "active" : "")">
                                 <button class="page-link" @onclick="() => GoToPage(p)">@p</button>
                             </li>
                         }
+                        @* Next page button *@
                         <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
                             <button class="page-link" @onclick="() => GoToPage(currentPage + 1)" disabled="@(currentPage >= totalPages)">Next</button>
                         </li>
@@ -685,37 +777,50 @@
     </div>
 </div>
 
+@* C# code block containing component logic *@
 @code {
-    private string filterDateRange = "month";
-    private string filterType = "all";
-    private int filterCategoryId = 0;
-    private string filterSearch = string.Empty;
-    private string sort = "date_desc";
-    private int pageSize = 10;
-    private int currentPage = 1;
+    // Filter and pagination state variables
+    private string filterDateRange = "month"; // Default date range filter
+    private string filterType = "all"; // Transaction type filter
+    private int filterCategoryId = 0; // Category filter (0 = all categories)
+    private string filterSearch = string.Empty; // Search text filter
+    private string sort = "date_desc"; // Default sort order (newest first)
+    private int pageSize = 10; // Number of transactions per page
+    private int currentPage = 1; // Current page number
 
-    private User? currentUser;
-    private List<Category>? categories;
-    private List<Transaction> transactions = new();
-    private decimal totalIncome = 0M;
-    private decimal totalExpenses = 0M;
-    private decimal netBalance = 0M;
-    private int transactionsCount = 0;
-    private int totalPages = 1;
-    private bool isLoading = true;
+    // Data state variables
+    private User? currentUser; // Current authenticated user
+    private List<Category>? categories; // Available categories for filtering
+    private List<Transaction> transactions = new(); // Current page of transactions
+    private decimal totalIncome = 0M; // Total income for current filter
+    private decimal totalExpenses = 0M; // Total expenses for current filter
+    private decimal netBalance = 0M; // Net balance (income - expenses)
+    private int transactionsCount = 0; // Total number of transactions matching filters
+    private int totalPages = 1; // Total number of pages
+    private bool isLoading = true; // Loading state for data operations
+    
+    // Computed property to check if any filters are active
     private bool HasActiveFilters => filterDateRange != "month" || filterType != "all" || filterCategoryId != 0 || !string.IsNullOrEmpty(filterSearch);
 
+    /// <summary>
+    /// Lifecycle method called when the component is initialized.
+    /// Loads user authentication, categories, and initial transaction data.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        await LoadCurrentUser();
+        await LoadCurrentUser(); // Load current user for authentication
         if (currentUser != null)
         {
-            await LoadCategories();
-            await LoadTransactions();
+            await LoadCategories(); // Load categories for filter dropdown
+            await LoadTransactions(); // Load initial transaction data
         }
-        isLoading = false;
+        isLoading = false; // Mark initial loading as complete
     }
 
+    /// <summary>
+    /// Loads the currently authenticated user from ASP.NET Core Identity.
+    /// Handles both authenticated and unauthenticated states gracefully.
+    /// </summary>
     private async Task LoadCurrentUser()
     {
         try
@@ -725,10 +830,12 @@
             
             if (user.Identity?.IsAuthenticated == true)
             {
+                // Create scope for service resolution with proper lifetime management
                 using var scope = Services.CreateScope();
                 var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
                 currentUser = await userManager.GetUserAsync(user);
                 
+                // Log if user is authenticated but not found in database
                 if (currentUser == null)
                 {
                     Console.WriteLine("User authenticated but not found in database");
@@ -738,7 +845,7 @@
             else
             {
                 Console.WriteLine("User not authenticated, redirecting to login");
-                Navigation.NavigateTo("/Account/Login", true);
+                Navigation.NavigateTo("/Account/Login", true); // Redirect to login if not authenticated
             }
         }
         catch (Exception ex)
@@ -748,6 +855,10 @@
         }
     }
 
+    /// <summary>
+    /// Loads all available categories for the category filter dropdown.
+    /// Categories are shared across all users in the application.
+    /// </summary>
     private async Task LoadCategories()
     {
         try
@@ -759,26 +870,36 @@
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading categories: {ex.Message}");
-            categories = new List<Category>();
+            categories = new List<Category>(); // Initialize empty list on error
         }
     }
 
+    /// <summary>
+    /// Calculates the date range based on the current filter selection.
+    /// Returns start and end dates for the selected range.
+    /// </summary>
+    /// <returns>Tuple containing start and end DateTime values</returns>
     private (DateTime start, DateTime end) CalculateRange()
     {
         var now = DateTime.Now;
         return filterDateRange switch
         {
-            "today" => (DateTime.Today, DateTime.Today.AddDays(1).AddTicks(-1)),
-            "week" => (DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek), DateTime.Today.AddDays(1).AddTicks(-1)),
-            "month" => (new DateTime(now.Year, now.Month, 1), new DateTime(now.Year, now.Month, 1).AddMonths(1).AddTicks(-1)),
-            "quarter" => (new DateTime(now.Year, ((now.Month - 1) / 3) * 3 + 1, 1), new DateTime(now.Year, ((now.Month - 1) / 3) * 3 + 1, 1).AddMonths(3).AddTicks(-1)),
-            "year" => (new DateTime(now.Year, 1, 1), new DateTime(now.Year, 12, 31).AddDays(1).AddTicks(-1)),
-            _ => (DateTime.MinValue, DateTime.MaxValue)
+            "today" => (DateTime.Today, DateTime.Today.AddDays(1).AddTicks(-1)), // Today only
+            "week" => (DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek), DateTime.Today.AddDays(1).AddTicks(-1)), // This week (Sunday to today)
+            "month" => (new DateTime(now.Year, now.Month, 1), new DateTime(now.Year, now.Month, 1).AddMonths(1).AddTicks(-1)), // This month
+            "quarter" => (new DateTime(now.Year, ((now.Month - 1) / 3) * 3 + 1, 1), new DateTime(now.Year, ((now.Month - 1) / 3) * 3 + 1, 1).AddMonths(3).AddTicks(-1)), // This quarter
+            "year" => (new DateTime(now.Year, 1, 1), new DateTime(now.Year, 12, 31).AddDays(1).AddTicks(-1)), // This year
+            _ => (DateTime.MinValue, DateTime.MaxValue) // All time
         };
     }
 
+    /// <summary>
+    /// Loads transactions based on current filters, sort order, and pagination.
+    /// Also calculates summary statistics (total income, expenses, net balance).
+    /// </summary>
     private async Task LoadTransactions()
     {
+        // Validate user is authenticated before loading data
         if (currentUser == null) 
         {
             Console.WriteLine("Cannot load transactions: currentUser is null");
@@ -786,57 +907,66 @@
         }
 
         isLoading = true;
-        StateHasChanged();
+        StateHasChanged(); // Update UI to show loading state
 
         try
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
-            var (start, end) = CalculateRange();
+            var (start, end) = CalculateRange(); // Calculate date range for filtering
 
+            // Start with base query including related entities
             var q = db.Transactions
                 .Include(t => t.Category)
                 .Include(t => t.Account)
-                .Where(t => t.UserId == currentUser.Id);
+                .Where(t => t.UserId == currentUser.Id); // Only current user's transactions
 
+            // Apply date range filter if not "all"
             if (filterDateRange != "all")
                 q = q.Where(t => t.Date >= start && t.Date <= end);
 
+            // Apply transaction type filter
             if (filterType == "income")
                 q = q.Where(t => t.IsIncome);
             else if (filterType == "expense")
                 q = q.Where(t => !t.IsIncome);
 
+            // Apply category filter if specified
             if (filterCategoryId > 0)
                 q = q.Where(t => t.CategoryId == filterCategoryId);
 
+            // Apply search filter across multiple fields
             if (!string.IsNullOrWhiteSpace(filterSearch))
             {
                 var s = filterSearch.Trim();
                 q = q.Where(t =>
-                    EF.Functions.Like(t.Description, $"%{s}%") ||
-                    (t.Category != null && EF.Functions.Like(t.Category.Name, $"%{s}%")) ||
-                    (t.Account != null && EF.Functions.Like(t.Account.Name, $"%{s}%")));
+                    EF.Functions.Like(t.Description, $"%{s}%") || // Search description
+                    (t.Category != null && EF.Functions.Like(t.Category.Name, $"%{s}%")) || // Search category name
+                    (t.Account != null && EF.Functions.Like(t.Account.Name, $"%{s}%"))); // Search account name
             }
 
+            // Calculate summary statistics
             totalIncome = await q.Where(t => t.IsIncome).SumAsync(t => (decimal?)t.Amount) ?? 0;
             totalExpenses = await q.Where(t => !t.IsIncome).SumAsync(t => (decimal?)t.Amount) ?? 0;
             netBalance = totalIncome - totalExpenses;
             transactionsCount = await q.CountAsync();
 
+            // Apply sorting based on current sort selection
             q = sort switch
             {
-                "date_asc" => q.OrderBy(t => t.Date),
-                "amount_asc" => q.OrderBy(t => t.Amount),
-                "amount_desc" => q.OrderByDescending(t => t.Amount),
-                "category_asc" => q.OrderBy(t => t.Category!.Name),
-                "category_desc" => q.OrderByDescending(t => t.Category!.Name),
-                _ => q.OrderByDescending(t => t.Date)
+                "date_asc" => q.OrderBy(t => t.Date), // Oldest first
+                "amount_asc" => q.OrderBy(t => t.Amount), // Smallest amount first
+                "amount_desc" => q.OrderByDescending(t => t.Amount), // Largest amount first
+                "category_asc" => q.OrderBy(t => t.Category!.Name), // Category A-Z
+                "category_desc" => q.OrderByDescending(t => t.Category!.Name), // Category Z-A
+                _ => q.OrderByDescending(t => t.Date) // Default: newest first
             };
 
+            // Calculate pagination values
             totalPages = Math.Max(1, (int)Math.Ceiling(transactionsCount / (double)pageSize));
-            currentPage = Math.Clamp(currentPage, 1, totalPages);
+            currentPage = Math.Clamp(currentPage, 1, totalPages); // Ensure current page is within bounds
 
+            // Load current page of transactions
             transactions = await q.AsNoTracking()
                 .Skip((currentPage - 1) * pageSize)
                 .Take(pageSize)
@@ -845,6 +975,7 @@
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading transactions: {ex.Message}");
+            // Reset data on error
             transactions = new List<Transaction>();
             transactionsCount = 0;
             totalIncome = 0;
@@ -854,12 +985,17 @@
         finally
         {
             isLoading = false;
-            StateHasChanged();
+            StateHasChanged(); // Update UI with new data
         }
     }
 
+    /// <summary>
+    /// Exports the currently displayed transactions to a CSV file.
+    /// Uses JavaScript interop to trigger file download in the browser.
+    /// </summary>
     private async Task ExportToCsv()
     {
+        // Validate user is authenticated
         if (currentUser == null) 
         {
             await JSRuntime.InvokeVoidAsync("alert", "Please log in to export transactions");
@@ -871,6 +1007,7 @@
             // Export the CURRENTLY DISPLAYED transactions (not all filtered ones)
             var exportTransactions = transactions;
 
+            // Validate there are transactions to export
             if (!exportTransactions.Any())
             {
                 await JSRuntime.InvokeVoidAsync("alert", "No transactions to export");
@@ -881,6 +1018,7 @@
             // Add CSV headers
             csv.AppendLine("Date,Description,Category,Account,Type,Amount");
 
+            // Add each transaction as a CSV row
             foreach (var tx in exportTransactions)
             {
                 var type = tx.IsIncome ? "Income" : "Expense";
@@ -894,7 +1032,7 @@
             var csvContent = csv.ToString();
             var fileName = $"transactions-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
             
-            // Use a simpler JavaScript approach that doesn't require a predefined function
+            // Use JavaScript interop to create and trigger file download
             await JSRuntime.InvokeVoidAsync("eval", 
                 $@"(function() {{
                     var blob = new Blob([{System.Text.Json.JsonSerializer.Serialize(csvContent)}], {{ type: 'text/csv;charset=utf-8;' }});
@@ -914,6 +1052,12 @@
         }
     }
 
+    /// <summary>
+    /// Escapes CSV field values according to CSV formatting rules.
+    /// Wraps fields in quotes and escapes existing quotes.
+    /// </summary>
+    /// <param name="field">The field value to escape</param>
+    /// <returns>Properly escaped CSV field value</returns>
     private string EscapeCsvField(string field)
     {
         if (string.IsNullOrEmpty(field)) return "";
@@ -925,12 +1069,20 @@
         return field;
     }
 
+    /// <summary>
+    /// Applies current filters and reloads transactions.
+    /// Resets to first page when filters change.
+    /// </summary>
     private async Task ApplyFilters() 
     { 
-        currentPage = 1; 
+        currentPage = 1; // Reset to first page when filters change
         await LoadTransactions(); 
     }
 
+    /// <summary>
+    /// Clears all filters and resets to default values.
+    /// Reloads transactions with default settings.
+    /// </summary>
     private async Task ClearFilters()
     {
         filterDateRange = "month";
@@ -943,22 +1095,36 @@
         await LoadTransactions();
     }
 
+    /// <summary>
+    /// Navigates to the specified page and loads transactions for that page.
+    /// </summary>
+    /// <param name="p">The page number to navigate to</param>
     private async Task GoToPage(int p)
     {
-        currentPage = Math.Clamp(p, 1, totalPages);
+        currentPage = Math.Clamp(p, 1, totalPages); // Ensure page is within valid range
         await LoadTransactions();
     }
 
+    /// <summary>
+    /// Navigates to the appropriate edit page based on transaction type.
+    /// </summary>
+    /// <param name="tx">The transaction to edit</param>
     private void OnEdit(Transaction tx)
     {
         if (tx.IsIncome)
-            Navigation.NavigateTo($"/income/{tx.Id}");
+            Navigation.NavigateTo($"/income/{tx.Id}"); // Navigate to income edit page
         else
-            Navigation.NavigateTo($"/expense/{tx.Id}");
+            Navigation.NavigateTo($"/expense/{tx.Id}"); // Navigate to expense edit page
     }
 
+    /// <summary>
+    /// Deletes a transaction after user confirmation.
+    /// Updates account balance and refreshes the transaction list.
+    /// </summary>
+    /// <param name="tx">The transaction to delete</param>
     private async Task OnDelete(Transaction tx)
     {
+        // Confirm deletion with user
         bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Delete {(tx.IsIncome ? "income" : "expense")} '{tx.Description}'?");
         if (!confirmed) return;
 
@@ -966,21 +1132,28 @@
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
+            
+            // Find transaction and verify ownership
             var t = await db.Transactions.FirstOrDefaultAsync(x => x.Id == tx.Id && x.UserId == currentUser!.Id);
             if (t == null) return;
 
+            // Update account balance to reflect deleted transaction
             if (t.AccountId != 0)
             {
                 var acc = await db.Accounts.FirstOrDefaultAsync(a => a.Id == t.AccountId && a.UserId == currentUser!.Id);
                 if (acc != null)
                 {
+                    // Reverse the transaction's effect on account balance
                     acc.Balance += t.IsIncome ? -t.Amount : t.Amount;
                     db.Update(acc);
                 }
             }
 
+            // Remove transaction from database
             db.Transactions.Remove(t);
             await db.SaveChangesAsync();
+            
+            // Refresh transaction list to reflect changes
             await LoadTransactions();
         }
         catch (Exception ex)
@@ -989,12 +1162,17 @@
         }
     }
 
+    /// <summary>
+    /// Generates initials from transaction description for display in transaction icons.
+    /// </summary>
+    /// <param name="description">The transaction description</param>
+    /// <returns>1-2 character initials string</returns>
     private string GetInitials(string? description)
     {
         if (string.IsNullOrWhiteSpace(description)) return "?";
         var words = description.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return words.Length == 1
-            ? words[0].Substring(0, 1).ToUpper()
-            : (words[0][0].ToString() + words[1][0].ToString()).ToUpper();
+            ? words[0].Substring(0, 1).ToUpper() // Single word - use first character
+            : (words[0][0].ToString() + words[1][0].ToString()).ToUpper(); // Multiple words - use first characters of first two words
     }
 }

@@ -1,10 +1,19 @@
+@* 
+    Dashboard Page - Main financial overview page for BudgetBuddy application
+    Route: /dashboard
+    Layout: MainLayout (shared application layout)
+*@
 @page "/dashboard"
 @layout MainLayout 
+
+@* Import necessary namespaces for data models, database context, and authentication *@
 @using BudgetBuddy.Models
 @using BudgetBuddy.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Components.Authorization
+
+@* Dependency Injection - Inject required services *@
 @inject FinancyContext Db
 @inject UserManager<User> UserManager
 @inject IJSRuntime JSRuntime
@@ -12,14 +21,22 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IServiceProvider Services
 
+@* Set the page title that appears in the browser tab *@
 <PageTitle>BudgetBuddy - Dashboard</PageTitle>
 
+@* 
+    STYLES SECTION
+    Contains all CSS styles for the dashboard components
+    Uses modern design with cards, shadows, and consistent spacing
+*@
 <style>
+    /* Global body styling */
     body { 
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
         background-color: #f8f9fa; 
     }
     
+    /* Greeting section at the top of the page */
     .greeting-section { 
         background: white; 
         border-radius: 12px; 
@@ -27,6 +44,7 @@
         box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
     }
     
+    /* Metric cards for balance, income, expenses */
     .metric-card { 
         background: white; 
         border-radius: 12px; 
@@ -35,6 +53,7 @@
         height: 100%; 
     }
     
+    /* Title styling for metric cards */
     .metric-title { 
         font-size: 0.875rem; 
         color: #6c757d; 
@@ -42,15 +61,18 @@
         font-weight: 500; 
     }
     
+    /* Value styling for metric cards */
     .metric-value { 
         font-size: 1.75rem; 
         font-weight: 700; 
         margin-bottom: 0.5rem; 
     }
     
+    /* Color classes for balance display (negative/positive) */
     .text-balance-negative { color: #cc7000; }
     .text-balance-positive { color: #007bff; }
     
+    /* Action buttons for adding income/expense */
     .action-button { 
         background: white; 
         border-radius: 12px; 
@@ -68,6 +90,7 @@
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     
+    /* Hover effects for action buttons */
     .action-button:hover { 
         transform: translateY(-2px); 
         box-shadow: 0 4px 8px rgba(0,0,0,0.15); 
@@ -75,6 +98,7 @@
         color: inherit;
     }
     
+    /* Icon container for action buttons */
     .action-icon { 
         width: 40px; 
         height: 40px; 
@@ -85,9 +109,11 @@
         font-size: 1.25rem; 
     }
     
+    /* Color variants for action icons */
     .action-icon.income { background-color: #e8f5e8; color: #28a745; }
     .action-icon.expense { background-color: #fdeaea; color: #dc3545; }
     
+    /* Container styles for chart and transactions sections */
     .chart-container, .transactions-container {
         background: white; 
         border-radius: 12px; 
@@ -95,8 +121,10 @@
         box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
     }
 
+    /* Minimum height for chart container */
     .chart-container { min-height: 500px; }
 
+    /* Time filter styling for date range selection */
     .time-filters a { 
         margin-right: 8px; 
         padding: 6px 12px; 
@@ -109,11 +137,15 @@
     .time-filters a.active { background: #f1f1f1; color: #000; }
     .time-filters a:hover { background: #f1f1f1; text-decoration: none; color: #333; }
 
+    /* Section title and subtitle styling */
     .section-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
     .section-subtitle { color: #6c757d; margin-bottom: 1.5rem; }
+    
+    /* Individual category item in the expenses list */
     .category-item { padding: 0.5rem 0; border-bottom: 1px solid #f1f1f1; }
     .category-item:last-child { border-bottom: none; }
 
+    /* Avatar for transactions with colored background */
     .transaction-avatar {
         width: 32px; height: 32px;
         border-radius: 50%; color: white;
@@ -121,41 +153,46 @@
         font-weight: bold; font-size: 0.875rem;
     }
 
+    /* Specific styling for greeting section heading */
     .greeting-section h1 { color: #000000; }
 
-
+    /* Enhanced category item layout with flexbox */
     .category-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.6rem 0;
-    border-bottom: 1px solid #f1f1f1;
-}
-.category-item:last-child {
-    border-bottom: none;
-}
-.category-info {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-.category-name {
-    font-weight: 500;
-    color: #333;
-}
-.category-percentage {
-    font-weight: 600;
-    color: #000;
-    text-align: right;
-}
-
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid #f1f1f1;
+    }
+    .category-item:last-child {
+        border-bottom: none;
+    }
+    .category-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .category-name {
+        font-weight: 500;
+        color: #333;
+    }
+    .category-percentage {
+        font-weight: 600;
+        color: #000;
+        text-align: right;
+    }
 </style>
 
-<div class="container-fluid px-4 py-3">
-    <!-- Greeting -->
+@* 
+    MAIN DASHBOARD LAYOUT
+    Uses Bootstrap container-fluid for full-width responsive layout
+*@
+<div class="container px-4 py-3">
+    @* GREETING SECTION - Welcome message and time filters *@
     <div class="greeting-section">
         <div class="d-flex justify-content-between align-items-center">
             <h1 class="h3 mb-0 fw-bold">
+                @* Display personalized greeting if user is available *@
                 @if (currentUser != null && !string.IsNullOrEmpty(currentUser.FullName))
                 {
                     <text>Hello, @currentUser.FullName!</text>
@@ -165,6 +202,7 @@
                     <text>Hello!</text>
                 }
             </h1>
+            @* TIME FILTERS - Allow user to switch between different time periods *@
             <div class="time-filters">
                 <a @onclick='() => SetFilter("thismonth")' class='@GetActiveClass("thismonth")'>This month</a>
                 <a @onclick='() => SetFilter("lastmonth")' class='@GetActiveClass("lastmonth")'>Last month</a>
@@ -174,41 +212,43 @@
         </div>
     </div>
 
+    @* MAIN CONTENT GRID - Two column layout *@
     <div class="row g-4">
-        <!-- Chart -->
+        @* LEFT COLUMN - Chart and expense categories *@
         <div class="col-lg-4">
+            <div class="chart-container">
+                <div class="section-title">Expenses by category</div>
+                <div class="section-subtitle">Check your expenses by category</div>
+                @* Canvas element for Chart.js rendering *@
+                <div style="height: 280px;">
+                    <canvas id="expensesChart"></canvas>
+                </div>
 
-        <div class="chart-container">
-            <div class="section-title">Expenses by category</div>
-            <div class="section-subtitle">Check your expenses by category</div>
-            <div style="height: 280px;">
-                <canvas id="expensesChart"></canvas>
-            </div>
-
-            @if (periodData?.Categories?.Any() == true)
-            {
-                @foreach (var cat in periodData.Categories)
+                @* CATEGORY LIST - Display expense breakdown by category *@
+                @if (periodData?.Categories?.Any() == true)
                 {
-                    <div class="category-item d-flex justify-content-between align-items-center">
-                        <div class="category-info d-flex align-items-center gap-2">
-                            <div class="category-color" style="width:12px;height:12px;border-radius:50%;background:@cat.Color;"></div>
-                            <span class="category-name">@cat.Name</span>
+                    @foreach (var cat in periodData.Categories)
+                    {
+                        <div class="category-item d-flex justify-content-between align-items-center">
+                            <div class="category-info d-flex align-items-center gap-2">
+                                @* Color-coded category indicator *@
+                                <div class="category-color" style="width:12px;height:12px;border-radius:50%;background:@cat.Color;"></div>
+                                <span class="category-name">@cat.Name</span>
+                            </div>
+                            <span class="category-percentage fw-semibold">@cat.Percentage</span>
                         </div>
-                        <span class="category-percentage fw-semibold">@cat.Percentage</span>
-                    </div>
+                    }
                 }
-            }
-            else
-            {
-                <div class="text-center text-muted py-3">No expense data available</div>
-            }
+                else
+                {
+                    <div class="text-center text-muted py-3">No expense data available</div>
+                }
+            </div>
         </div>
 
-
-        </div>
-
-        <!-- Metrics + Actions + Transactions -->
+        @* RIGHT COLUMN - Metrics, actions, and recent transactions *@
         <div class="col-lg-8">
+            @* METRICS ROW - Balance, Income, Expenses *@
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
                     <div class="metric-card">
@@ -230,7 +270,7 @@
                 </div>
             </div>
 
-            <!-- Actions -->
+            @* ACTION BUTTONS - Quick actions for adding transactions *@
             <div class="row g-3 mb-4">
                 <div class="col-md-6">
                     <button class="action-button" @onclick="NavigateToIncome">
@@ -252,7 +292,7 @@
                 </div>
             </div>
 
-            <!-- Transactions -->
+            @* RECENT TRANSACTIONS TABLE *@
             <div class="transactions-container">
                 <div class="section-title">Last transactions</div>
                 <div class="section-subtitle">Check your last transactions</div>
@@ -268,15 +308,18 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @* Handle empty state *@
                             @if (lastTransactions?.Any() != true)
                             {
                                 <tr><td colspan="5" class="text-muted text-center py-4">No recent transactions</td></tr>
                             }
                             else
                             {
+                                @* Display each transaction row *@
                                 @foreach (var tx in lastTransactions)
                                 {
                                     <tr>
+                                        @* Transaction description with avatar *@
                                         <td class="d-flex align-items-center gap-2">
                                             <div class="transaction-avatar" style="background:@GetColor(tx.Description);">
                                                 @GetInitials(tx.Description)
@@ -285,11 +328,13 @@
                                         </td>
                                         <td>@(tx.Category?.Name ?? "Uncategorized")</td>
                                         <td>@tx.Date.ToString("MM/dd/yyyy")</td>
+                                        @* Amount with color coding (green for income, red for expense) *@
                                         <td class="text-end">
                                             <span class="@(tx.IsIncome ? "text-success" : "text-danger") fw-semibold">
                                                 @(tx.IsIncome ? "+" : "-")@tx.Amount.ToString("C")
                                             </span>
                                         </td>
+                                        @* Action buttons for edit/delete *@
                                         <td class="text-center">
                                             @if (tx.IsIncome)
                                             {
@@ -313,17 +358,54 @@
     </div>
 </div>
 
+@* 
+    C# CODE SECTION
+    Contains all the business logic for the dashboard
+*@
 @code {
+    #region Private Fields
+    // Current authenticated user
     private User? currentUser;
+    
+    // Currently selected time filter
     private string currentFilter = "thismonth";
+    
+    // Data for the current period (incomes, expenses, categories)
     private PeriodData? periodData;
+    
+    // List of recent transactions to display
     private List<Transaction> lastTransactions = new();
+    
+    // Track if the chart has been initialized
     private bool isChartInitialized = false;
+    
+    // Loading state for UI feedback
     private bool isLoading = true;
+    #endregion
 
+    #region Data Transfer Objects
+    /// <summary>
+    /// Represents a category with its display properties
+    /// </summary>
     private record CategoryDto(string Name, string Percentage, string Color);
-    private record PeriodData(decimal Incomes, decimal Expenses, decimal Balance, double[] ChartData, CategoryDto[] Categories);
+    
+    /// <summary>
+    /// Contains all data needed for the current time period
+    /// </summary>
+    private record PeriodData(
+        decimal Incomes, 
+        decimal Expenses, 
+        decimal Balance, 
+        double[] ChartData, 
+        CategoryDto[] Categories
+    );
+    #endregion
 
+    #region Lifecycle Methods
+    /// <summary>
+    /// Called when the component is initialized
+    /// Loads user data and dashboard information
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
         await LoadCurrentUser();
@@ -333,23 +415,32 @@
         }
         isLoading = false;
     }
+    #endregion
 
+    #region User Management Methods
+    /// <summary>
+    /// Loads the current authenticated user
+    /// Redirects to login if user is not authenticated
+    /// </summary>
     private async Task LoadCurrentUser()
     {
         try
         {
+            // Get authentication state to check if user is logged in
             var authStateProvider = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
             var authState = await authStateProvider!.GetAuthenticationStateAsync();
             var user = authState.User;
 
             if (user.Identity?.IsAuthenticated == true)
             {
+                // User is authenticated, load user details
                 using var scope = Services.CreateScope();
                 var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
                 currentUser = await userManager.GetUserAsync(user);
             }
             else
             {
+                // User not authenticated, redirect to login
                 Navigation.NavigateTo("/Account/Login", true);
             }
         }
@@ -358,18 +449,32 @@
             Console.WriteLine($"Error loading user in Dashboard: {ex.Message}");
         }
     }
+    #endregion
 
+    #region Data Loading Methods
+    /// <summary>
+    /// Main method to load all dashboard data
+    /// Coordinates loading of metrics, transactions, and chart data
+    /// </summary>
     private async Task LoadDashboardData()
     {
         if (currentUser == null) return;
 
         try
         {
+            // Get date range based on current filter
             var (startDate, endDate) = GetDateRange();
+            
+            // Load financial metrics and categories
             var metrics = await GetMetrics(startDate, endDate);
+            
+            // Build period data for display
             periodData = BuildPeriodData(metrics);
+            
+            // Load recent transactions
             lastTransactions = await GetLastTransactions(startDate, endDate);
 
+            // Initialize or update the chart
             if (isChartInitialized)
                 await UpdateChart();
             else
@@ -381,6 +486,10 @@
         }
     }
 
+    /// <summary>
+    /// Calculates the date range based on the current filter selection
+    /// </summary>
+    /// <returns>Tuple with start and end dates</returns>
     private (DateTime startDate, DateTime endDate) GetDateRange()
     {
         var now = DateTime.Now;
@@ -393,18 +502,28 @@
         };
     }
 
+    /// <summary>
+    /// Retrieves financial metrics from the database for the given date range
+    /// </summary>
+    /// <param name="start">Start date of the period</param>
+    /// <param name="end">End date of the period</param>
+    /// <returns>Tuple containing incomes, expenses, balance, and category data</returns>
     private async Task<(decimal incomes, decimal expenses, decimal balance, List<(string Name, decimal Amount)> categories)> GetMetrics(DateTime start, DateTime end)
     {
+        // Calculate total incomes
         var incomes = await Db.Transactions
             .Where(t => t.UserId == currentUser!.Id && t.IsIncome && t.Date >= start && t.Date <= end)
             .SumAsync(t => (decimal?)t.Amount) ?? 0;
 
+        // Calculate total expenses
         var expenses = await Db.Transactions
             .Where(t => t.UserId == currentUser!.Id && !t.IsIncome && t.Date >= start && t.Date <= end)
             .SumAsync(t => (decimal?)t.Amount) ?? 0;
 
+        // Calculate balance
         var balance = incomes - expenses;
 
+        // Get expense breakdown by category
         var categories = await Db.Transactions
             .Where(t => t.UserId == currentUser!.Id && !t.IsIncome && t.Date >= start && t.Date <= end)
             .GroupBy(t => t.Category.Name)
@@ -415,14 +534,24 @@
         return (incomes, expenses, balance, categories.Select(c => (c.Name ?? "Other", c.Amount)).ToList());
     }
 
+    /// <summary>
+    /// Transforms raw metrics into display-ready period data
+    /// </summary>
+    /// <param name="metrics">Raw financial metrics</param>
+    /// <returns>Formatted period data for UI display</returns>
     private PeriodData BuildPeriodData((decimal incomes, decimal expenses, decimal balance, List<(string Name, decimal Amount)> categories) metrics)
     {
+        // Color palette for chart categories
         var palette = new[] { "#6366f1", "#ef4444", "#06b6d4", "#10b981", "#8b5cf6", "#f59e0b" };
         var totalExpenses = metrics.expenses;
+        
+        // Take top 6 categories for display
         var top6 = metrics.categories.Take(6).ToList();
 
+        // Calculate percentage data for chart
         var chartData = top6.Select(c => totalExpenses > 0 ? Math.Round((double)(c.Amount / totalExpenses * 100M), 2) : 0.0).ToArray();
 
+        // Build category DTOs with display properties
         var categoriesList = top6.Select((c, i) =>
             new CategoryDto(
                 c.Name ?? "Other",
@@ -434,6 +563,13 @@
         return new PeriodData(metrics.incomes, metrics.expenses, metrics.balance, chartData, categoriesList);
     }
 
+    /// <summary>
+    /// Retrieves the most recent transactions for display
+    /// Uses AsNoTracking for better performance since we're only reading data
+    /// </summary>
+    /// <param name="start">Start date</param>
+    /// <param name="end">End date</param>
+    /// <returns>List of recent transactions</returns>
     private async Task<List<Transaction>> GetLastTransactions(DateTime start, DateTime end)
     {
         // Force EF Core to fetch a fresh snapshot of the latest data
@@ -446,8 +582,12 @@
             .Take(5)
             .ToListAsync();
     }
+    #endregion
 
-
+    #region Chart Methods
+    /// <summary>
+    /// Initializes the expenses chart using Chart.js via JavaScript interop
+    /// </summary>
     private async Task InitializeChart()
     {
         if (periodData?.ChartData?.Length > 0)
@@ -460,6 +600,9 @@
         }
     }
 
+    /// <summary>
+    /// Updates the existing chart with new data
+    /// </summary>
     private async Task UpdateChart()
     {
         if (periodData?.ChartData?.Length > 0)
@@ -470,27 +613,72 @@
                 periodData.Categories.Select(c => c.Color).ToArray());
         }
     }
+    #endregion
 
+    #region UI Helper Methods
+    /// <summary>
+    /// Returns CSS class for active time filter
+    /// </summary>
     private string GetActiveClass(string filter) => filter == currentFilter ? "time-filter active" : "time-filter";
+    
+    /// <summary>
+    /// Returns CSS class for balance based on positive/negative value
+    /// </summary>
     private string GetBalanceClass() => (periodData?.Balance ?? 0) < 0 ? "text-balance-negative" : "text-balance-positive";
+    
+    /// <summary>
+    /// Formats balance for display (handles negative values)
+    /// </summary>
     private string GetBalanceDisplay() => (periodData?.Balance ?? 0) < 0 ? $"-{Math.Abs(periodData!.Balance):C}" : $"{periodData?.Balance:C}";
+    
+    /// <summary>
+    /// Formats income for display
+    /// </summary>
     private string GetIncomeDisplay() => $"{periodData?.Incomes:C}";
+    
+    /// <summary>
+    /// Formats expenses for display
+    /// </summary>
     private string GetExpenseDisplay() => $"{periodData?.Expenses:C}";
+    
+    /// <summary>
+    /// Gets initials from transaction description for avatar
+    /// </summary>
     private string GetInitials(string text) => string.IsNullOrWhiteSpace(text) ? "?" : text[..1].ToUpper();
+    
+    /// <summary>
+    /// Generates a consistent color based on text hash for avatar background
+    /// </summary>
     private string GetColor(string text) => $"hsl({Math.Abs(text.GetHashCode()) % 360}, 70%, 60%)";
+    #endregion
 
+    #region Event Handlers
+    /// <summary>
+    /// Changes the current time period filter and reloads data
+    /// </summary>
+    /// <param name="filter">The time filter to apply</param>
     private async Task SetFilter(string filter)
     {
         currentFilter = filter;
         await LoadDashboardData();
     }
 
+    /// <summary>
+    /// Navigation methods for income/expense management
+    /// </summary>
     private void NavigateToIncome() => Navigation.NavigateTo("/income");
     private void NavigateToExpense() => Navigation.NavigateTo("/expense");
 
+    /// <summary>
+    /// Navigation methods for editing existing transactions
+    /// </summary>
     private void EditIncome(int id) => Navigation.NavigateTo($"/income/{id}");
     private void EditExpense(int id) => Navigation.NavigateTo($"/expense/{id}");
 
+    /// <summary>
+    /// Deletes an income transaction after user confirmation
+    /// </summary>
+    /// <param name="id">ID of the income transaction to delete</param>
     private async Task DeleteIncome(int id)
     {
         bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this income?");
@@ -507,6 +695,10 @@
         }
     }
 
+    /// <summary>
+    /// Deletes an expense transaction after user confirmation
+    /// </summary>
+    /// <param name="id">ID of the expense transaction to delete</param>
     private async Task DeleteExpense(int id)
     {
         bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this expense?");
@@ -522,4 +714,5 @@
             await LoadDashboardData();
         }
     }
+    #endregion
 }

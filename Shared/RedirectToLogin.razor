@@ -1,9 +1,28 @@
+@* 
+    Redirect Component - Automatically navigates users to login page
+    Used for route protection or default landing redirection
+*@
+
+@* Import necessary namespaces for Blazor functionality *@
 @using Microsoft.AspNetCore.Components
+
+@* Inject NavigationManager service for programmatic navigation *@
 @inject NavigationManager Navigation
 
+@* 
+    C# CODE SECTION
+    Contains the component lifecycle method for redirection
+*@
 @code {
+    /// <summary>
+    /// Component lifecycle method that runs when the component is initialized
+    /// Automatically redirects users to the login page upon component load
+    /// </summary>
     protected override void OnInitialized()
     {
+        // Navigate to login page with forceLoad set to true
+        // forceLoad: true - completely reloads the page from server (bypasses client-side routing)
+        // This ensures a clean state when redirecting to authentication
         Navigation.NavigateTo("/login", true);
     }
 }

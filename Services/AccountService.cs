@@ -52,13 +52,16 @@ namespace BudgetBuddy.Services
 
             if (result.Succeeded)
             {
-                // Create default Main Account
+                // Create default Main Account with proper timestamps
+                var currentTime = DateTime.UtcNow;
                 _context.Accounts.Add(new Account
                 {
                     Name = "Main Account",
                     Type = "Checking",
                     Balance = 0,
-                    UserId = user.Id
+                    UserId = user.Id,
+                    CreatedAt = currentTime,      // Set creation timestamp
+                    UpdatedAt = currentTime       // Set initial update timestamp
                 });
 
                 await _context.SaveChangesAsync();
@@ -134,13 +137,16 @@ namespace BudgetBuddy.Services
             // Link external login
             await _userManager.AddLoginAsync(user, info);
 
-            // Create default account
+            // Create default account with proper timestamps
+            var currentTime = DateTime.UtcNow;
             _context.Accounts.Add(new Account
             {
                 Name = "Main Account",
                 Type = "Checking",
                 Balance = 0,
-                UserId = user.Id
+                UserId = user.Id,
+                CreatedAt = currentTime,      // Set creation timestamp
+                UpdatedAt = currentTime       // Set initial update timestamp
             });
             await _context.SaveChangesAsync();
 

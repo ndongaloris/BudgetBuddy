@@ -1,26 +1,35 @@
-
+@* File: Pages/Accounts/Create.razor *@
+@* Blazor component for creating new financial accounts *@
+@* Uses MainLayout and requires authentication *@
 @page "/accounts/create"
 @layout MainLayout
+@* Namespace imports for models, data context, and authentication *@
 @using BudgetBuddy.Models
 @using BudgetBuddy.Models.ViewModels
 @using BudgetBuddy.Data
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Components.Authorization
+@* Service injections for dependency resolution, navigation, and JavaScript interop *@
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
 
+@* Page title for browser tab *@
 <PageTitle>BudgetBuddy - Add Account</PageTitle>
 
+@* Component-specific styles *@
 <style>
+    /* Bold text styling */
     .fw-bold {
         color: #000;
     }
 
+    /* Background color for the entire page */
     body {
         background-color: #f8f9fa !important;
     }
     
+    /* Header section styling with card-like appearance */
     .page-header {
         background: white;
         border-radius: 12px;
@@ -31,6 +40,7 @@
         margin-bottom: 2rem;
     }
 
+    /* Back link styling */
     .back-link {
         color: #6c757d;
         text-decoration: none;
@@ -40,11 +50,13 @@
         transition: color 0.3s ease;
     }
 
+    /* Back link hover effect */
     .back-link:hover {
         color: #495057;
         text-decoration: none;
     }
 
+    /* Form container styling */
     .form-container {
         background: white;
         border-radius: 12px;
@@ -52,6 +64,7 @@
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
+    /* Form title styling */
     .form-title {
         font-size: 1.25rem;
         font-weight: 600;
@@ -59,24 +72,30 @@
         color: #000;
     }
 
+    /* Form subtitle styling */
     .form-subtitle {
         color: #6c757d;
         margin-bottom: 1.5rem;
     }
 </style>
 
-
-<div class="container-fluid px-4 py-4">
+@* Main component content *@
+<div class="container px-4 py-4">
+    @* Page header section with back navigation and title *@
     <div class="page-header">
+        @* Back to accounts list link *@
         <a href="/accounts" class="back-link">
             <i class="fas fa-arrow-left"></i>
             Back to Accounts
         </a>
+        @* Page title *@
         <h1 class="h3 mb-0 fw-bold">Add New Account</h1>
         <p class="text-muted mb-0">Create a new financial account to track your finances</p>
     </div>
 
+    @* Form container *@
     <div class="form-container">
+        @* Loading state - shows spinner while user data is being fetched *@
         @if (isUserLoading)
         {
             <div class="text-center py-5">
@@ -86,6 +105,7 @@
                 <p class="text-muted">Loading user information...</p>
             </div>
         }
+        @* Unauthenticated state - shows warning if user not found *@
         else if (currentUser == null)
         {
             <div class="alert alert-warning text-center">
@@ -96,21 +116,29 @@
                 </div>
             </div>
         }
+        @* Authenticated state - shows account creation form *@
         else
         {
+            @* Form header *@
             <div class="form-title">Account Information</div>
             <div class="form-subtitle">Fill in the details below to add a new account</div>
             
+            @* EditForm with validation and event handlers *@
             <EditForm Model="accountModel" OnValidSubmit="HandleValidSubmit" OnInvalidSubmit="HandleInvalidSubmit">
+                @* Data annotations validator for model validation *@
                 <DataAnnotationsValidator />
+                @* Validation summary to display all validation errors *@
                 <ValidationSummary class="alert alert-danger" />
 
+                @* Form fields in a responsive grid *@
                 <div class="row">
+                    @* Account Name field *@
                     <div class="col-md-6 mb-3">
                         <label class="form-label" for="accountName">Account Name</label>
                         <InputText id="accountName" @bind-Value="accountModel.Name" class="form-control" placeholder="e.g., Chase Checking, PayPal, Cash" />
                         <ValidationMessage For="@(() => accountModel.Name)" class="text-danger small" />
                     </div>
+                    @* Account Type dropdown *@
                     <div class="col-md-6 mb-3">
                         <label class="form-label" for="accountType">Account Type</label>
                         <InputSelect id="accountType" @bind-Value="accountModel.Type" class="form-select">
@@ -127,6 +155,7 @@
                     </div>
                 </div>
 
+                @* Initial Balance field *@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label" for="accountBalance">Initial Balance</label>
@@ -138,6 +167,7 @@
                     </div>
                 </div>
 
+                @* Success message display *@
                 @if (!string.IsNullOrEmpty(successMessage))
                 {
                     <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
@@ -147,6 +177,7 @@
                     </div>
                 }
 
+                @* Error message display *@
                 @if (errors.Count > 0)
                 {
                     <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
@@ -162,9 +193,13 @@
                     </div>
                 }
 
+                @* Form action buttons *@
                 <div class="d-flex gap-3 justify-content-end mt-4">
+                    @* Cancel button - navigates back without saving *@
                     <button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button>
+                    @* Submit button - disabled during loading state *@
                     <button type="submit" class="btn btn-success" disabled="@isLoading">
+                        @* Loading spinner when submitting *@
                         @if (isLoading)
                         {
                             <div class="spinner-border spinner-border-sm me-2" role="status">
@@ -183,46 +218,61 @@
     </div>
 </div>
 
+@* C# code block containing component logic *@
 @code {
-    private AccountViewModel accountModel = new();
-    private string successMessage = string.Empty;
-    private List<string> errors = new();
-    private bool isLoading = false;
-    private User? currentUser;
-    private bool isUserLoading = true;
+    // Private fields for component state
+    private AccountViewModel accountModel = new(); // Form data model
+    private string successMessage = string.Empty; // Success feedback message
+    private List<string> errors = new(); // Collection of error messages
+    private bool isLoading = false; // Loading state for form submission
+    private User? currentUser; // Current authenticated user
+    private bool isUserLoading = true; // Loading state for user authentication
 
+    /// <summary>
+    /// Lifecycle method called when the component is initialized.
+    /// Loads the current user and updates the component state.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        await LoadCurrentUser();
-        isUserLoading = false;
-        StateHasChanged();
+        await LoadCurrentUser(); // Load user authentication data
+        isUserLoading = false; // Mark user loading as complete
+        StateHasChanged(); // Trigger UI update
     }
 
+    /// <summary>
+    /// Loads the currently authenticated user from the authentication state.
+    /// Handles both authenticated and unauthenticated states appropriately.
+    /// </summary>
     private async Task LoadCurrentUser()
     {
         try
         {
-            // Use the exact same approach as Dashboard
+            // Use the exact same approach as Dashboard for consistency
             var authStateProvider = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
             
             if (authStateProvider != null)
             {
+                // Get current authentication state
                 var authState = await authStateProvider.GetAuthenticationStateAsync();
                 var user = authState.User;
 
+                // Debug logging for authentication state
                 Console.WriteLine($"Create Account - User authenticated: {user.Identity?.IsAuthenticated}");
 
+                // Check if user is authenticated
                 if (user.Identity?.IsAuthenticated == true)
                 {
-                    // Create scope for user lookup
+                    // Create scope for user lookup to manage service lifetime
                     using var scope = Services.CreateScope();
                     var userManager = scope.ServiceProvider.GetService(typeof(UserManager<User>)) as UserManager<User>;
                     
                     if (userManager != null)
                     {
+                        // Get user details from UserManager
                         currentUser = await userManager.GetUserAsync(user);
                         Console.WriteLine($"Create Account - User loaded: {currentUser?.FullName}");
                         
+                        // Debug logging if user not found
                         if (currentUser == null)
                         {
                             Console.WriteLine("Create Account - User is null after GetUserAsync");
@@ -235,8 +285,9 @@
                 }
                 else
                 {
+                    // Redirect to login if not authenticated
                     Console.WriteLine("Create Account - User not authenticated");
-                    Navigation.NavigateTo("/Account/Login", true);
+                    Navigation.NavigateTo("/Account/Login", true); // Force redirect
                 }
             }
             else
@@ -246,20 +297,26 @@
         }
         catch (Exception ex)
         {
+            // Handle authentication errors gracefully
             Console.WriteLine($"Create Account - Error: {ex.Message}");
             errors.Add($"Authentication error: {ex.Message}");
         }
     }
 
+    /// <summary>
+    /// Handles form submission when validation passes.
+    /// Creates a new account in the database and provides user feedback.
+    /// </summary>
     private async Task HandleValidSubmit()
     {
-        isLoading = true;
-        errors.Clear();
-        successMessage = string.Empty;
-        StateHasChanged();
+        isLoading = true; // Set loading state
+        errors.Clear(); // Clear previous errors
+        successMessage = string.Empty; // Clear previous success message
+        StateHasChanged(); // Update UI to show loading state
 
         try
         {
+            // Validate user is still authenticated
             if (currentUser == null)
             {
                 errors.Add("User not found. Please ensure you are logged in.");
@@ -268,10 +325,11 @@
                 return;
             }
 
-            // Create a new scope for database operation
+            // Create a new scope for database operation to manage service lifetime
             using var scope = Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetService(typeof(FinancyContext)) as FinancyContext;
             
+            // Validate database context is available
             if (dbContext == null)
             {
                 errors.Add("Database connection error. Please try again.");
@@ -280,47 +338,58 @@
                 return;
             }
 
-            // Create new account
+            // Create new account entity from form data
             var account = new Account
             {
-                Name = accountModel.Name?.Trim() ?? string.Empty,
-                Type = accountModel.Type?.Trim() ?? string.Empty,
-                Balance = accountModel.Balance,
-                UserId = currentUser.Id
+                Name = accountModel.Name?.Trim() ?? string.Empty, // Trim whitespace from name
+                Type = accountModel.Type?.Trim() ?? string.Empty, // Trim whitespace from type
+                Balance = accountModel.Balance, // Set initial balance
+                UserId = currentUser.Id // Associate with current user
             };
 
+            // Save account to database
             dbContext.Accounts.Add(account);
             await dbContext.SaveChangesAsync();
 
+            // Set success message for user feedback
             successMessage = "Account created successfully!";
             
-            // Reset form
+            // Reset form for potential new entries
             accountModel = new AccountViewModel();
             
-            // Redirect after success
-            await Task.Delay(2000);
-            Navigation.NavigateTo("/accounts");
+            // Redirect to accounts list after brief delay to show success message
+            await Task.Delay(2000); // 2 second delay
+            Navigation.NavigateTo("/accounts"); // Navigate to accounts list
         }
         catch (Exception ex)
         {
+            // Handle database errors gracefully
             errors.Add($"Error creating account: {ex.Message}");
             Console.WriteLine($"Create Account - Error: {ex.Message}");
         }
         finally
         {
+            // Reset loading state regardless of success or failure
             isLoading = false;
-            StateHasChanged();
+            StateHasChanged(); // Update UI
         }
     }
 
+    /// <summary>
+    /// Handles form submission when validation fails.
+    /// Provides user feedback about validation errors.
+    /// </summary>
     private void HandleInvalidSubmit()
     {
         errors.Add("Please fix the validation errors above.");
-        StateHasChanged();
+        StateHasChanged(); // Update UI to show errors
     }
 
+    /// <summary>
+    /// Cancels the account creation process and navigates back to accounts list.
+    /// </summary>
     private void Cancel()
     {
-        Navigation.NavigateTo("/accounts");
+        Navigation.NavigateTo("/accounts"); // Navigate without saving
     }
 }

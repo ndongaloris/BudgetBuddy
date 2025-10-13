@@ -1,4 +1,3 @@
-
 @* ================================================================
 File: Pages/Account/ExternalLogin.cshtml
 Description: Display shown while redirecting to external provider
@@ -6,19 +5,30 @@ Description: Display shown while redirecting to external provider
 
 @page
 @model BudgetBuddy.Pages.Account.ExternalLoginModel
+
 @{
+    // Set page title and layout
     ViewData["Title"] = "External Login";
     Layout = "Shared/_Layout";
 }
 
+<!-- ========================================================= -->
+<!-- Page Container: Centers the content with top margin -->
+<!-- ========================================================= -->
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-6">
+
+            <!-- Card wrapper for the loading message -->
             <div class="card shadow">
                 <div class="card-body text-center p-5">
+
+                    <!-- Loading spinner to indicate redirection is in progress -->
                     <div class="spinner-border text-primary mb-3" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
+
+                    <!-- Informational text shown to the user -->
                     <h4>Redirecting to authentication provider...</h4>
                     <p class="text-muted">Please wait while we redirect you securely.</p>
                 </div>

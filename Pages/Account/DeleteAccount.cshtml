@@ -7,12 +7,17 @@
 
 @section Styles {
     <style>
+        /* ============================
+           Delete Account Page Styles
+           ============================ */
+
         .delete-account-container {
             max-width: 500px;
             margin: 2rem auto;
             padding: 2rem;
         }
-        
+
+        /* Warning icon circle */
         .delete-icon {
             width: 80px;
             height: 80px;
@@ -25,7 +30,8 @@
             color: white;
             font-size: 2rem;
         }
-        
+
+        /* Main delete button */
         .btn-delete {
             background-color: #dc3545;
             border: none;
@@ -36,12 +42,13 @@
             width: 100%;
             margin-bottom: 1rem;
         }
-        
+
         .btn-delete:hover {
             background-color: #c82333;
             color: white;
         }
-        
+
+        /* Cancel button styling */
         .btn-cancel {
             background-color: #6c757d;
             border: none;
@@ -51,12 +58,13 @@
             font-weight: 600;
             width: 100%;
         }
-        
+
         .btn-cancel:hover {
             background-color: #5a6268;
             color: white;
         }
-        
+
+        /* Initial confirmation banner */
         .confirmation-text {
             background-color: #fff3cd;
             border: 1px solid #ffeaa7;
@@ -67,7 +75,8 @@
             font-weight: 600;
             color: #856404;
         }
-        
+
+        /* Final warning banner */
         .final-warning {
             background-color: #f8d7da;
             border: 1px solid #f5c6cb;
@@ -81,93 +90,116 @@
     </style>
 }
 
+<!-- ============================
+     Delete Account Main Section
+     ============================ -->
 <div class="delete-account-container">
     <div class="card shadow">
         <div class="card-body p-4">
-            
+
+            @* ============================
+               FINAL CONFIRMATION STATE
+               (Appears after typing DELETE MY ACCOUNT)
+               ============================ *@
             @if (Model.IsConfirmed)
             {
-                <!-- FINAL CONFIRMATION STATE -->
                 <div class="delete-icon">
-                    <i class="fas fa-exclamation-triangle"></i>
+                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                 </div>
-                
-                <h2 class="text-center mb-4 text-danger">Final Warning</h2>
-                
-                <div class="final-warning">
+
+                <h2 class="text-center mb-4 text-danger fw-bold">Final Warning</h2>
+
+                <div class="final-warning" role="alert">
                     ⚠️ THIS IS YOUR LAST CHANCE TO CANCEL ✅
                 </div>
-                
+
                 <p class="text-muted text-center mb-4">
-                    You are about to <strong>permanently delete</strong> your account and all associated data including:
+                    You are about to <strong>permanently delete</strong> your account and all associated data, including:
                 </p>
-                
+
                 <ul class="text-muted mb-4">
                     <li>All your transactions</li>
                     <li>All your accounts</li>
                     <li>Your personal information</li>
                     <li>Your user profile</li>
                 </ul>
-                
+
                 <p class="text-danger text-center mb-4 fw-bold">
-                    This action cannot be undone!
+                    ⚠️ This action cannot be undone!
                 </p>
 
-                <form method="post">
+                <form method="post" class="text-center">
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="IsConfirmed" value="true" />
                     <input type="hidden" asp-for="ConfirmationText" value="DELETE MY ACCOUNT" />
-                    
+
                     <button type="submit" class="btn btn-delete">
-                        <i class="fas fa-trash-alt me-2"></i>YES, DELETE MY ACCOUNT PERMANENTLY
+                        <i class="fas fa-trash-alt me-2" aria-hidden="true"></i>
+                        YES, DELETE MY ACCOUNT PERMANENTLY
                     </button>
                 </form>
-                
+
                 <a href="/dashboard" class="btn btn-cancel">
-                    <i class="fas fa-times me-2"></i>NO, KEEP MY ACCOUNT
+                    <i class="fas fa-times me-2" aria-hidden="true"></i>NO, KEEP MY ACCOUNT
                 </a>
             }
             else
             {
-                <!-- INITIAL STATE - Type Confirmation -->
+                @* ============================
+                   INITIAL STATE
+                   (Ask user to type DELETE MY ACCOUNT)
+                   ============================ *@
                 <div class="delete-icon">
-                    <i class="fas fa-exclamation"></i>
+                    <i class="fas fa-exclamation" aria-hidden="true"></i>
                 </div>
-                
-                <h2 class="text-center mb-4">Delete Your Account</h2>
-                
+
+                <h2 class="text-center mb-4 fw-bold">Delete Your Account</h2>
+
+                @* Show error if confirmation text is invalid *@
                 @if (!string.IsNullOrEmpty(Model.ErrorMessage))
                 {
                     <div class="alert alert-danger" role="alert">
-                        <i class="fas fa-exclamation-triangle me-2"></i>@Model.ErrorMessage
+                        <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
+                        @Model.ErrorMessage
                     </div>
                 }
-                
+
                 <div class="confirmation-text">
                     TYPE "DELETE MY ACCOUNT" TO CONFIRM
                 </div>
-                
+
                 <p class="text-muted text-center mb-4">
                     This action is <strong>irreversible</strong>. All your data will be permanently deleted.
                 </p>
 
                 <form method="post">
                     @Html.AntiForgeryToken()
-                    
+
                     <div class="mb-3">
-                        <label for="confirmationText" class="form-label">Type the following to confirm:</label>
-                        <input type="text" class="form-control" id="confirmationText" asp-for="ConfirmationText" 
-                               placeholder="DELETE MY ACCOUNT" required>
-                        <div class="form-text">You must type exactly "DELETE MY ACCOUNT" to proceed.</div>
+                        <label for="confirmationText" class="form-label fw-semibold">
+                            Type the following to confirm:
+                        </label>
+                        <input type="text"
+                               class="form-control"
+                               id="confirmationText"
+                               asp-for="ConfirmationText"
+                               placeholder="DELETE MY ACCOUNT"
+                               required
+                               aria-describedby="confirmationHelp" />
+                        <div id="confirmationHelp" class="form-text">
+                            You must type exactly <strong>DELETE MY ACCOUNT</strong> to proceed.
+                        </div>
                     </div>
-                    
+
                     <button type="submit" class="btn btn-delete">
-                        <i class="fas fa-arrow-right me-2"></i>CONTINUE TO FINAL CONFIRMATION
+                        <i class="fas fa-arrow-right me-2" aria-hidden="true"></i>
+                        CONTINUE TO FINAL CONFIRMATION
                     </button>
                 </form>
-                
+
                 <a href="/dashboard" class="btn btn-cancel">
-                    <i class="fas fa-times me-2"></i>CANCEL
+                    <i class="fas fa-times me-2" aria-hidden="true"></i>
+                    CANCEL
                 </a>
             }
         </div>

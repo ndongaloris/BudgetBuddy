@@ -1,39 +1,100 @@
 @page "/database-test"
+// -------------------------------------------------------------
+// Defines the route for this Razor Component.
+// The page is accessible via "/database-test" in the browser.
+// -------------------------------------------------------------
+
 @using BudgetBuddy.Data
+// -------------------------------------------------------------
+// Imports the application's data namespace to access the DbContext.
+// -------------------------------------------------------------
+
 @using Microsoft.EntityFrameworkCore   <!-- ✅ Needed for CountAsync -->
+// -------------------------------------------------------------
+// Imports Entity Framework Core features, required for async DB methods
+// such as CountAsync() and CanConnectAsync().
+// -------------------------------------------------------------
+
 @inject FinancyContext Db
+// -------------------------------------------------------------
+// Injects the application's database context (FinancyContext)
+// to allow database operations within this component.
+// -------------------------------------------------------------
 
 <h3>Database Test</h3>
+<!-- -------------------------------------------------------------
+Simple page heading describing this page's purpose.
+-------------------------------------------------------------- -->
 
 <button class="btn btn-primary" @onclick="TestConnection">Test DB Connection</button>
+<!-- -------------------------------------------------------------
+Button that triggers the TestConnection() method when clicked.
+Used to check if the application can connect to the database.
+-------------------------------------------------------------- -->
 
 @if (message != null)
 {
     <p>@message</p>
 }
+<!-- -------------------------------------------------------------
+Displays feedback to the user — either success, failure, or
+error details after testing the database connection.
+-------------------------------------------------------------- -->
 
 @code {
+    // ---------------------------------------------------------
+    // Backend C# logic for this component.
+    // Handles database testing and UI message updates.
+    // ---------------------------------------------------------
+
     private string? message;
+    // ---------------------------------------------------------
+    // Holds the result message displayed to the user.
+    // May contain success, failure, or error details.
+    // ---------------------------------------------------------
 
     private async Task TestConnection()
     {
+        // -----------------------------------------------------
+        // Asynchronously tests whether the app can connect to
+        // the configured database and retrieve sample data.
+        // -----------------------------------------------------
         try
         {
             var canConnect = await Db.Database.CanConnectAsync();
+            // -------------------------------------------------
+            // Checks if the database connection is valid.
+            // Returns 'true' if reachable, otherwise 'false'.
+            // -------------------------------------------------
+
             if (canConnect)
             {
                 // ✅ CountAsync works only if EF Core namespace is imported above
                 var count = await Db.Categories.CountAsync();
+                // -------------------------------------------------
+                // Retrieves the total number of records in the
+                // 'Categories' table to confirm data access works.
+                // -------------------------------------------------
                 message = $"✅ Connected! Found {count} categories in DB.";
+                // -------------------------------------------------
+                // Displays a success message with record count.
+                // -------------------------------------------------
             }
             else
             {
                 message = "❌ Failed to connect to DB.";
+                // -------------------------------------------------
+                // Displays an error message if the connection fails.
+                // -------------------------------------------------
             }
         }
         catch (Exception ex)
         {
             message = $"❌ Error: {ex.Message}";
+            // -------------------------------------------------
+            // Catches any unexpected errors and displays details.
+            // Useful for debugging database configuration issues.
+            // -------------------------------------------------
         }
     }
 }

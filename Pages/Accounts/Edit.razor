@@ -1,3 +1,8 @@
+// ================================================================
+// File: Pages/Accounts/Edit.razor
+// Description: Allows users to edit an existing financial account
+// Author: BudgetBuddy Team
+// ================================================================
 
 @page "/accounts/edit/{Id:int}"
 @layout MainLayout
@@ -14,8 +19,12 @@
 <PageTitle>Edit Account - BudgetBuddy</PageTitle>
 
 <style>
+    /* ============================
+       PAGE STYLING
+       ============================ */
     body { background-color: #f8f9fa !important; }
 
+    /* Header section styling */
     .page-header {
         background: white;
         border-radius: 12px;
@@ -26,6 +35,7 @@
         margin-bottom: 2rem;
     }
 
+    /* "Back to Accounts" link */
     .back-link {
         color: #6c757d;
         text-decoration: none;
@@ -34,9 +44,9 @@
         display: inline-block;
         transition: color 0.3s ease;
     }
-
     .back-link:hover { color: #495057; text-decoration: none; }
 
+    /* Form container */
     .form-container {
         background: white;
         border-radius: 12px;
@@ -48,7 +58,8 @@
     .form-subtitle { color: #6c757d; margin-bottom: 1.5rem; }
 </style>
 
-<div class="container-fluid px-4 py-4">
+<div class="container px-4 py-4">
+    <!-- Page header section -->
     <div class="page-header">
         <a href="/accounts" class="back-link">
             <i class="fas fa-arrow-left"></i> Back to Accounts
@@ -57,9 +68,11 @@
         <p class="text-muted mb-0">Update details for your existing account</p>
     </div>
 
+    <!-- Main form container -->
     <div class="form-container">
         @if (isLoading)
         {
+            <!-- Loading state -->
             <div class="text-center py-5">
                 <div class="spinner-border text-primary mb-3" role="status"></div>
                 <p class="text-muted">Loading account...</p>
@@ -67,6 +80,7 @@
         }
         else if (currentUser == null)
         {
+            <!-- Case: No logged-in user -->
             <div class="alert alert-warning text-center">
                 <i class="fas fa-exclamation-triangle me-2"></i>
                 Unable to load user information. Please log in again.
@@ -77,12 +91,14 @@
         }
         else if (accountModel == null)
         {
+            <!-- Case: Account not found or unauthorized -->
             <div class="alert alert-danger text-center">
                 <i class="fas fa-times-circle me-2"></i> Account not found or access denied.
             </div>
         }
         else
         {
+            <!-- Editable form -->
             <div class="form-title">Account Information</div>
             <div class="form-subtitle">Edit the fields below to update your account</div>
 
@@ -90,12 +106,15 @@
                 <DataAnnotationsValidator />
                 <ValidationSummary class="alert alert-danger" />
 
+                <!-- Account name input -->
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Account Name</label>
                         <InputText @bind-Value="accountModel.Name" class="form-control" placeholder="Account Name" />
                         <ValidationMessage For="@(() => accountModel.Name)" class="text-danger small" />
                     </div>
+
+                    <!-- Account type input -->
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Account Type</label>
                         <InputSelect @bind-Value="accountModel.Type" class="form-select">
@@ -112,6 +131,7 @@
                     </div>
                 </div>
 
+                <!-- Balance input -->
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Balance</label>
@@ -123,6 +143,7 @@
                     </div>
                 </div>
 
+                <!-- Success message display -->
                 @if (!string.IsNullOrEmpty(successMessage))
                 {
                     <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
@@ -132,6 +153,7 @@
                     </div>
                 }
 
+                <!-- Error message list -->
                 @if (errors.Any())
                 {
                     <div class="alert alert-danger mt-3">
@@ -141,6 +163,7 @@
                     </div>
                 }
 
+                <!-- Action buttons -->
                 <div class="d-flex gap-3 justify-content-end mt-4">
                     <button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button>
                     <button type="submit" class="btn btn-success" disabled="@isSubmitting">
@@ -157,8 +180,10 @@
 </div>
 
 @code {
+    // Parameter: The account ID passed through the route
     [Parameter] public int Id { get; set; }
 
+    // View model and state fields
     private AccountViewModel? accountModel;
     private User? currentUser;
     private List<string> errors = new();
@@ -166,14 +191,16 @@
     private bool isLoading = true;
     private bool isSubmitting = false;
 
+    // Runs when the component initializes
     protected override async Task OnInitializedAsync()
     {
-        await LoadCurrentUser();
+        await LoadCurrentUser(); // Load the currently logged-in user
         if (currentUser != null)
-            await LoadAccount();
+            await LoadAccount(); // Load the user's account for editing
         isLoading = false;
     }
 
+    // Loads the authenticated user from the authentication state
     private async Task LoadCurrentUser()
     {
         try
@@ -182,6 +209,7 @@
             var authState = await authStateProvider!.GetAuthenticationStateAsync();
             var user = authState.User;
 
+            // Check if user is authenticated
             if (user.Identity?.IsAuthenticated == true)
             {
                 using var scope = Services.CreateScope();
@@ -190,6 +218,7 @@
             }
             else
             {
+                // Redirect to login if user is not authenticated
                 Navigation.NavigateTo("/Account/Login", true);
             }
         }
@@ -199,6 +228,7 @@
         }
     }
 
+    // Loads the account details to populate the form fields
     private async Task LoadAccount()
     {
         try
@@ -213,6 +243,7 @@
                 return;
             }
 
+            // Map database entity to view model
             accountModel = new AccountViewModel
             {
                 Name = acc.Name,
@@ -226,6 +257,7 @@
         }
     }
 
+    // Handles form submission when the input is valid
     private async Task HandleValidSubmit()
     {
         if (accountModel == null || currentUser == null) return;
@@ -246,13 +278,16 @@
                 return;
             }
 
+            // Update the account entity with new values and timestamp
             acc.Name = accountModel.Name ?? "";
             acc.Type = accountModel.Type ?? "";
             acc.Balance = accountModel.Balance;
+            acc.UpdatedAt = DateTime.UtcNow; // Update timestamp to reflect when account was modified
 
             db.Accounts.Update(acc);
             await db.SaveChangesAsync();
 
+            // Notify user and redirect after update
             successMessage = "Account updated successfully!";
             await Task.Delay(1500);
             Navigation.NavigateTo("/accounts");
@@ -267,10 +302,12 @@
         }
     }
 
+    // Handles form submission when validation fails
     private void HandleInvalidSubmit()
     {
         errors.Add("Please fix the validation errors above.");
     }
 
+    // Cancel button action - navigate back to accounts page
     private void Cancel() => Navigation.NavigateTo("/accounts");
 }

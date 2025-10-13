@@ -1,25 +1,37 @@
+@* File: Pages/Accounts/Details.razor *@
+@* Blazor component for displaying detailed account information *@
+@* Uses route parameter to load specific account by ID *@
 @page "/accounts/details/{Id:int}"
 @layout MainLayout
+@* Namespace imports for models, data context, and authentication *@
 @using BudgetBuddy.Models
 @using BudgetBuddy.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Authorization
+@* Service injections for dependency resolution, navigation, and JavaScript interop *@
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
-@using Microsoft.AspNetCore.Authorization
+@* Authorization attribute - requires user to be authenticated *@
 @attribute [Authorize]
 
+@* Page title for browser tab *@
 <PageTitle>Account Details - BudgetBuddy</PageTitle>
 
-<div class="container-fluid px-4 py-4">
+@* Main component container *@
+<div class="container px-4 py-4">
+    @* Page header section *@
     <div class="page-header">
+        @* Back navigation link *@
         <a class="back-link" href="/accounts"><i class="fas fa-arrow-left"></i> Back to Accounts</a>
+        @* Page title and description *@
         <h1 class="h3 mb-0 fw-bold">Account Details</h1>
         <p class="text-muted mb-0">View detailed information about this account</p>
     </div>
 
+    @* Loading state - shows spinner while data is being fetched *@
     @if (isLoading)
     {
         <div class="text-center py-4">
@@ -27,6 +39,7 @@
             <div class="text-muted mt-2">Loading account...</div>
         </div>
     }
+    @* Error state - displays any errors that occurred during data loading *@
     else if (errors.Any())
     {
         <div class="alert alert-danger">
@@ -35,12 +48,15 @@
             </ul>
         </div>
     }
+    @* Not found state - when account doesn't exist or user doesn't have permission *@
     else if (Model == null)
     {
         <div class="alert alert-warning">Account not found or you don't have permission to view it.</div>
     }
+    @* Success state - displays account details when data is loaded *@
     else
     {
+        @* Success alert for operations like edit *@
         @if (showSuccessAlert)
         {
             <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -49,9 +65,12 @@
             </div>
         }
 
+        @* Account details card - main content area *@
         <div class="account-details-card">
+            @* Account header with icon, name, type, and balance *@
             <div class="account-header">
                 <div class="d-flex align-items-center">
+                    @* Dynamic account icon with color based on account type *@
                     <div class="account-icon-large" style="background-color: @GetAccountIconColor(Model.Type); color: white;">
                         <i class="@GetAccountIcon(Model.Type)"></i>
                     </div>
@@ -61,11 +80,13 @@
                     </div>
                 </div>
 
+                @* Account balance display with color coding for positive/negative *@
                 <div class="account-balance-large @(Model.Balance >= 0 ? "positive" : "negative")">
                     @Model.Balance.ToString("C")
                 </div>
             </div>
 
+            @* Account details grid showing key information *@
             <div class="account-details-grid">
                 <div class="detail-item">
                     <div class="detail-label">Account Name</div>
@@ -82,6 +103,7 @@
             </div>
 
             <!-- Financial Health Overview Section -->
+            @* Conditional display of financial health insights *@
             @if (showFinancialHealth)
             {
                 <div class="financial-health-section">
@@ -90,6 +112,7 @@
                         <!-- Savings Impact Card -->
                         <div class="financial-health-card">
                             <div class="d-flex align-items-center gap-2">
+                                @* Warning icon for savings impact *@
                                 <div class="financial-health-icon" style="background-color: #fdeaea; color: #dc3545;">
                                     <i class="fas fa-exclamation-triangle"></i>
                                 </div>
@@ -108,6 +131,7 @@
                         <!-- Available Balance Card -->
                         <div class="financial-health-card">
                             <div class="d-flex align-items-center gap-2">
+                                @* Positive icon for available balance *@
                                 <div class="financial-health-icon" style="background-color: #e8f5e8; color: #28a745;">
                                     <i class="fas fa-shield-alt"></i>
                                 </div>
@@ -126,14 +150,17 @@
                 </div>
             }
 
+            @* Action buttons for account management *@
             <div class="account-actions mt-4 d-flex gap-2">
+                @* Back to list button *@
                 <a class="btn btn-secondary" href="/accounts">Back to List</a>
 
+                @* Edit button - navigates to edit page *@
                 <button class="btn btn-warning" @onclick="@(() => Navigation.NavigateTo($"/accounts/edit/{Model.Id}"))">
                     <i class="fas fa-edit me-1"></i>Edit
                 </button>
 
-                
+                @* Delete button - opens delete confirmation modal *@
                 <button class="btn btn-danger" @onclick="OpenDeleteModal">
                     <i class="fas fa-trash me-1"></i>Delete
                 </button>
@@ -143,9 +170,11 @@
 </div>
 
 <!-- EDIT MODAL -->
+@* Bootstrap modal for editing account details *@
 <div class="modal fade" id="editAccountModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
+            @* Edit form with validation *@
             <EditForm Model="editModel" OnValidSubmit="SubmitEdit">
                 <DataAnnotationsValidator />
                 <div class="modal-header">
@@ -153,11 +182,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
+                    @* Account name field *@
                     <div class="mb-3">
                         <label class="form-label">Account Name</label>
                         <InputText class="form-control" @bind-Value="editModel.Name" />
                         <ValidationMessage For="@(() => editModel.Name)" />
                     </div>
+                    @* Account type dropdown *@
                     <div class="mb-3">
                         <label class="form-label">Account Type</label>
                         <InputSelect class="form-select" @bind-Value="editModel.Type">
@@ -172,6 +203,7 @@
                         </InputSelect>
                         <ValidationMessage For="@(() => editModel.Type)" />
                     </div>
+                    @* Balance field *@
                     <div class="mb-3">
                         <label class="form-label">Balance</label>
                         <InputNumber class="form-control" @bind-Value="editModel.Balance" step="0.01" />
@@ -187,6 +219,7 @@
 </div>
 
 <!-- DELETE MODAL -->
+@* Bootstrap modal for account deletion confirmation *@
 <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -195,6 +228,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                @* Confirmation message with account name *@
                 <p class="mb-0">Are you sure you want to delete the account <strong>@Model?.Name</strong>?</p>
             </div>
             <div class="modal-footer">
@@ -205,35 +239,47 @@
     </div>
 </div>
 
+@* C# code block containing component logic *@
 @code {
-    [Parameter] public int Id { get; set; }
-    private Account? Model;
-    private User? currentUser;
-    private bool isLoading = true;
-    private bool showSuccessAlert = false;
-    private string successMessage = "";
-    private List<string> errors = new();
-    private AccountEditModel editModel = new();
+    // Component parameters and state variables
+    [Parameter] public int Id { get; set; } // Route parameter for account ID
+    private Account? Model; // The account being displayed
+    private User? currentUser; // Current authenticated user
+    private bool isLoading = true; // Loading state for initial data fetch
+    private bool showSuccessAlert = false; // Success message visibility
+    private string successMessage = ""; // Success message text
+    private List<string> errors = new(); // Collection of error messages
     
-    // Financial Health Variables
-    private bool showFinancialHealth = false;
-    private decimal savingsImpact = 0M;
-    private decimal availableBalance = 0M;
-    private string savingsImpactMessage = "";
-    private decimal netBalance = 0M;
+    // Financial Health Variables for insights and calculations
+    private bool showFinancialHealth = false; // Whether to show financial health section
+    private decimal savingsImpact = 0M; // Amount of savings used to cover deficit
+    private decimal availableBalance = 0M; // Balance after covering deficit
+    private string savingsImpactMessage = ""; // Descriptive message about savings impact
+    private decimal netBalance = 0M; // Net balance (income - expenses) for current month
 
+    // Edit model for modal form
+    private AccountEditModel editModel = new();
+
+    /// <summary>
+    /// Lifecycle method called when the component is initialized.
+    /// Loads user authentication, account data, and financial calculations.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        await LoadCurrentUser();
-        await LoadAccount();
+        await LoadCurrentUser(); // Load current user for authentication
+        await LoadAccount(); // Load the specific account details
         if (Model != null)
         {
-            await LoadNetBalance();
-            CalculateFinancialHealth();
+            await LoadNetBalance(); // Calculate net balance for financial health
+            CalculateFinancialHealth(); // Generate financial health insights
         }
-        isLoading = false;
+        isLoading = false; // Mark loading as complete
     }
 
+    /// <summary>
+    /// Loads the currently authenticated user from ASP.NET Core Identity.
+    /// Redirects to login if user is not authenticated.
+    /// </summary>
     private async Task LoadCurrentUser()
     {
         var authStateProvider = Services.GetService(typeof(AuthenticationStateProvider)) as AuthenticationStateProvider;
@@ -241,30 +287,41 @@
         var user = authState.User;
         if (user.Identity?.IsAuthenticated == true)
         {
+            // Create scope for service resolution with proper lifetime management
             using var scope = Services.CreateScope();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
             currentUser = await userManager.GetUserAsync(user);
         }
         else
         {
+            // Redirect to login if not authenticated
             Navigation.NavigateTo("/Account/Login", true);
         }
     }
 
+    /// <summary>
+    /// Loads the specific account from the database based on the route parameter.
+    /// Only loads accounts that belong to the current authenticated user.
+    /// </summary>
     private async Task LoadAccount()
     {
         try
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
+            // Find account that matches both ID and current user ID for security
             Model = await db.Accounts.FirstOrDefaultAsync(a => a.Id == Id && a.UserId == currentUser!.Id);
         }
         catch (Exception ex)
         {
-            errors.Add(ex.Message);
+            errors.Add(ex.Message); // Add error message for display
         }
     }
 
+    /// <summary>
+    /// Calculates the net balance (income minus expenses) for the current month.
+    /// Used for financial health insights and savings impact calculations.
+    /// </summary>
     private async Task LoadNetBalance()
     {
         try
@@ -277,23 +334,29 @@
             var startOfMonth = new DateTime(now.Year, now.Month, 1);
             var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
 
+            // Sum all income transactions for current month
             var totalIncome = await db.Transactions
                 .Where(t => t.UserId == currentUser!.Id && t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
                 .SumAsync(t => (decimal?)t.Amount) ?? 0M;
 
+            // Sum all expense transactions for current month
             var totalExpenses = await db.Transactions
                 .Where(t => t.UserId == currentUser!.Id && !t.IsIncome && t.Date >= startOfMonth && t.Date <= endOfMonth)
                 .SumAsync(t => (decimal?)t.Amount) ?? 0M;
 
-            netBalance = totalIncome - totalExpenses;
+            netBalance = totalIncome - totalExpenses; // Calculate net balance
         }
         catch (Exception ex)
         {
             errors.Add($"Error calculating net balance: {ex.Message}");
-            netBalance = 0M;
+            netBalance = 0M; // Default to zero on error
         }
     }
 
+    /// <summary>
+    /// Calculates financial health metrics based on account balance and net balance.
+    /// Shows financial health section only when there's a deficit (negative net balance).
+    /// </summary>
     private void CalculateFinancialHealth()
     {
         if (Model == null) return;
@@ -301,9 +364,10 @@
         // If net balance is negative (expenses > income), show financial health section
         if (netBalance < 0)
         {
-            var deficit = Math.Abs(netBalance);
-            savingsImpact = Math.Min(deficit, Model.Balance);
+            var deficit = Math.Abs(netBalance); // Convert negative to positive for calculations
+            savingsImpact = Math.Min(deficit, Model.Balance); // How much savings is used
             
+            // Set appropriate message based on savings impact
             if (savingsImpact == Model.Balance && Model.Balance > 0)
             {
                 savingsImpactMessage = "All savings used!";
@@ -317,18 +381,22 @@
                 savingsImpactMessage = "No savings available";
             }
 
-            availableBalance = Model.Balance - savingsImpact;
-            showFinancialHealth = true;
+            availableBalance = Model.Balance - savingsImpact; // Calculate remaining balance
+            showFinancialHealth = true; // Show financial health section
         }
         else
         {
-            showFinancialHealth = false;
+            showFinancialHealth = false; // Hide financial health section when no deficit
         }
     }
 
+    /// <summary>
+    /// Opens the edit modal and populates it with current account data.
+    /// </summary>
     private async Task OpenEditModal()
     {
         if (Model == null) return;
+        // Populate edit model with current account data
         editModel = new AccountEditModel
         {
             Id = Model.Id,
@@ -336,47 +404,67 @@
             Type = Model.Type ?? "",
             Balance = Model.Balance
         };
+        // Show modal using JavaScript interop
         await JSRuntime.InvokeVoidAsync("showModalById", "editAccountModal");
     }
 
+    /// <summary>
+    /// Handles form submission for editing account details.
+    /// Updates the account in the database and refreshes the display.
+    /// </summary>
     private async Task SubmitEdit()
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
         var acc = await db.Accounts.FindAsync(editModel.Id);
+        // Verify account exists and belongs to current user
         if (acc != null && acc.UserId == currentUser?.Id)
         {
+            // Update account properties
             acc.Name = editModel.Name;
             acc.Type = editModel.Type;
             acc.Balance = editModel.Balance;
             db.Accounts.Update(acc);
             await db.SaveChangesAsync();
-            Model = acc;
+            Model = acc; // Update local model with changes
             successMessage = "Account updated successfully.";
             showSuccessAlert = true;
-            await JSRuntime.InvokeVoidAsync("hideModalById", "editAccountModal");
+            await JSRuntime.InvokeVoidAsync("hideModalById", "editAccountModal"); // Hide modal
             
             // Recalculate financial health after balance update
             CalculateFinancialHealth();
         }
     }
 
+    /// <summary>
+    /// Opens the delete confirmation modal using JavaScript interop.
+    /// </summary>
     private async Task OpenDeleteModal() => await JSRuntime.InvokeVoidAsync("showModalById", "deleteAccountModal");
 
+    /// <summary>
+    /// Confirms and executes account deletion.
+    /// Removes account from database and navigates back to accounts list.
+    /// </summary>
     private async Task ConfirmDelete()
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<FinancyContext>();
         var acc = await db.Accounts.FindAsync(Id);
+        // Verify account exists and belongs to current user
         if (acc != null && acc.UserId == currentUser?.Id)
         {
-            db.Accounts.Remove(acc);
+            db.Accounts.Remove(acc); // Remove account from database
             await db.SaveChangesAsync();
-            await JSRuntime.InvokeVoidAsync("hideModalById", "deleteAccountModal");
-            Navigation.NavigateTo("/accounts", true);
+            await JSRuntime.InvokeVoidAsync("hideModalById", "deleteAccountModal"); // Hide modal
+            Navigation.NavigateTo("/accounts", true); // Navigate back to accounts list
         }
     }
 
+    /// <summary>
+    /// Returns the appropriate Font Awesome icon class based on account type.
+    /// </summary>
+    /// <param name="type">The account type (Checking, Savings, Credit Card, etc.)</param>
+    /// <returns>Font Awesome icon class string</returns>
     private string GetAccountIcon(string? type) => type?.ToLower() switch
     {
         "checking" => "fas fa-university",
@@ -385,20 +473,28 @@
         "investment" => "fas fa-chart-line",
         "cash" => "fas fa-money-bill-wave",
         "paypal" => "fab fa-paypal",
-        _ => "fas fa-wallet"
+        _ => "fas fa-wallet" // Default icon
     };
 
+    /// <summary>
+    /// Returns the appropriate background color for account icons based on account type.
+    /// </summary>
+    /// <param name="type">The account type</param>
+    /// <returns>Hex color code string</returns>
     private string GetAccountIconColor(string? type) => type?.ToLower() switch
     {
-        "checking" => "#1976d2",
-        "savings" => "#28a745",
-        "credit card" => "#f57c00",
-        "investment" => "#7b1fa2",
-        "cash" => "#6c757d",
-        "paypal" => "#0070ba",
-        _ => "#6c757d"
+        "checking" => "#1976d2", // Blue
+        "savings" => "#28a745",  // Green
+        "credit card" => "#f57c00", // Orange
+        "investment" => "#7b1fa2", // Purple
+        "cash" => "#6c757d",     // Gray
+        "paypal" => "#0070ba",   // PayPal blue
+        _ => "#6c757d"           // Default gray
     };
 
+    /// <summary>
+    /// Edit model class for account modification with data annotations for validation.
+    /// </summary>
     public class AccountEditModel
     {
         public int Id { get; set; }
@@ -408,24 +504,84 @@
     }
 }
 
+@* Component-specific CSS styles *@
 <style>
-    .account-details-card { background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    .account-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    .account-icon-large { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin-right: 1rem; }
-    .account-name-large { font-size: 1.5rem; font-weight: 600; color: #2c3e50; }
-    .account-balance-large { font-size: 2rem; font-weight: 700; }
-    .account-balance-large.positive { color: #28a745; }
-    .account-balance-large.negative { color: #dc3545; }
-    .account-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
-    .detail-item { padding: 1rem; background: #f8f9fa; border-radius: 8px; }
-    .detail-label { font-weight: 600; color: #6c757d; font-size: 0.875rem; margin-bottom: 0.25rem; }
-    .detail-value { font-weight: 500; color: #2c3e50; }
+    /* Main account details card styling */
+    .account-details-card { 
+        background: white; 
+        border-radius: 12px; 
+        padding: 2rem; 
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+    }
     
-    /* Financial Health Styles */
+    /* Account header layout */
+    .account-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        margin-bottom: 2rem; 
+    }
+    
+    /* Large account icon styling */
+    .account-icon-large { 
+        width: 80px; 
+        height: 80px; 
+        border-radius: 50%; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        font-size: 2rem; 
+        margin-right: 1rem; 
+    }
+    
+    /* Large account name styling */
+    .account-name-large { 
+        font-size: 1.5rem; 
+        font-weight: 600; 
+        color: #2c3e50; 
+    }
+    
+    /* Large balance display with color coding */
+    .account-balance-large { 
+        font-size: 2rem; 
+        font-weight: 700; 
+    }
+    .account-balance-large.positive { 
+        color: #28a745; /* Green for positive balance */
+    }
+    .account-balance-large.negative { 
+        color: #dc3545; /* Red for negative balance */
+    }
+    
+    /* Details grid layout */
+    .account-details-grid { 
+        display: grid; 
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+        gap: 1.5rem; 
+    }
+    
+    /* Individual detail item styling */
+    .detail-item { 
+        padding: 1rem; 
+        background: #f8f9fa; 
+        border-radius: 8px; 
+    }
+    .detail-label { 
+        font-weight: 600; 
+        color: #6c757d; 
+        font-size: 0.875rem; 
+        margin-bottom: 0.25rem; 
+    }
+    .detail-value { 
+        font-weight: 500; 
+        color: #2c3e50; 
+    }
+    
+    /* Financial Health Section Styles */
     .financial-health-section {
         margin-top: 2rem;
         padding-top: 2rem;
-        border-top: 1px solid #e9ecef;
+        border-top: 1px solid #e9ecef; /* Separator line */
     }
     
     .financial-health-title {
@@ -472,16 +628,18 @@
         font-style: italic;
     }
     
+    /* Color coding for financial health values */
     .text-savings-impact {
-        color: #dc3545 !important;
+        color: #dc3545 !important; /* Red for negative impact */
         font-weight: 700;
     }
     
     .text-available-balance {
-        color: #28a745 !important;
+        color: #28a745 !important; /* Green for positive balance */
         font-weight: 700;
     }
     
+    /* Back link styling */
     .back-link {
         display: inline-flex;
         align-items: center;
@@ -498,13 +656,17 @@
     }
 </style>
 
+@* JavaScript for Bootstrap modal control *@
 <script>
+    // Function to show Bootstrap modal by ID
     window.showModalById = (id) => {
         const el = document.getElementById(id);
         if (!el) return;
         const modal = bootstrap.Modal.getOrCreateInstance(el);
         modal.show();
     };
+    
+    // Function to hide Bootstrap modal by ID
     window.hideModalById = (id) => {
         const el = document.getElementById(id);
         if (!el) return;

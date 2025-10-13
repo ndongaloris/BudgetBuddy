@@ -1,62 +1,119 @@
+@* 
+    Main Navigation Component - Provides site-wide navigation with authentication-aware menu
+    This component is typically used in the MainLayout or shared across multiple pages
+*@
+
+@* Import authentication namespace for AuthorizeView component *@
 @using Microsoft.AspNetCore.Components.Authorization
 
+@* 
+    NAVIGATION BAR
+    Bootstrap-based responsive navbar with authentication-aware menu items
+*@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container-fluid">
+        @* 
+            BRAND/LOGO SECTION 
+            Clicking the brand navigates users to the home page
+        *@
         <a class="navbar-brand" href="/">
-            <i class="fas fa-chart-line me-2"></i>
-            BudgetBuddy
+            <i class="fas fa-chart-line me-2"></i> @* Chart line icon representing finance tracking *@
+            BudgetBuddy @* Application name *@
         </a>
+
+        @* 
+            MOBILE TOGGLE BUTTON
+            Shows/hides navigation menu on mobile devices
+        *@
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
+            <span class="navbar-toggler-icon"></span> @* Hamburger menu icon *@
         </button>
+
+        @* 
+            MAIN NAVIGATION MENU
+            Collapsible container for all navigation items
+        *@
         <div class="collapse navbar-collapse" id="navbarNav">
+            @* 
+                LEFT-SIDE NAVIGATION ITEMS
+                Main application features and pages
+            *@
             <ul class="navbar-nav me-auto">
+                @* Home Page Link - Uses exact matching to highlight only when on exact URL *@
                 <li class="nav-item">
                     <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                        <i class="fas fa-home me-1"></i> Home
+                        <i class="fas fa-home me-1"></i> Home @* Home icon with right margin *@
                     </NavLink>
                 </li>
+
+                @* Transactions Page Link - For viewing and managing financial transactions *@
                 <li class="nav-item">
                     <NavLink class="nav-link" href="/transactions">
-                        <i class="fas fa-exchange-alt me-1"></i> Transactions
+                        <i class="fas fa-exchange-alt me-1"></i> Transactions @* Exchange icon representing transactions *@
                     </NavLink>
                 </li>
+
+                @* Accounts Page Link - For managing financial accounts (bank, cash, etc.) *@
                 <li class="nav-item">
                     <NavLink class="nav-link" href="/accounts">
-                        <i class="fas fa-wallet me-1"></i> Accounts
+                        <i class="fas fa-wallet me-1"></i> Accounts @* Wallet icon representing accounts *@
                     </NavLink>
                 </li>
+
+                @* Categories Page Link - For managing transaction categories *@
                 <li class="nav-item">
                     <NavLink class="nav-link" href="/categories">
-                        <i class="fas fa-tags me-1"></i> Categories
+                        <i class="fas fa-tags me-1"></i> Categories @* Tags icon for categorization *@
                     </NavLink>
                 </li>
+
+                @* Database Test Page Link - Likely for development/testing database connectivity *@
                 <li class="nav-item">
                     <NavLink class="nav-link" href="/database-test">
-                        <i class="fas fa-database me-1"></i> DB Test
+                        <i class="fas fa-database me-1"></i> DB Test @* Database icon for DB testing page *@
                     </NavLink>
                 </li>
             </ul>
             
-            <!-- Authentication Section -->
+            @* 
+                AUTHENTICATION SECTION - RIGHT SIDE
+                Dynamically shows login/register or logout based on authentication state
+            *@
             <div class="navbar-nav">
+                @* 
+                    AuthorizeView Component
+                    Automatically renders different content based on user authentication status
+                    Integrates with ASP.NET Core Authentication system
+                *@
                 <AuthorizeView>
+                    @* 
+                        AUTHORIZED STATE - User is logged in
+                        Shows logout option and potentially user-specific menu items
+                    *@
                     <Authorized>
                         <li class="nav-item">
                             <NavLink class="nav-link" href="/logout">
-                                <i class="fas fa-sign-out-alt me-1"></i> Logout
+                                <i class="fas fa-sign-out-alt me-1"></i> Logout @* Sign-out icon *@
                             </NavLink>
                         </li>
                     </Authorized>
+
+                    @* 
+                        NOT AUTHORIZED STATE - User is not logged in
+                        Shows login and registration options
+                    *@
                     <NotAuthorized>
+                        @* Login Page Link - For existing users to sign in *@
                         <li class="nav-item">
                             <NavLink class="nav-link" href="/login">
-                                <i class="fas fa-sign-in-alt me-1"></i> Login
+                                <i class="fas fa-sign-in-alt me-1"></i> Login @* Sign-in icon *@
                             </NavLink>
                         </li>
+
+                        @* Registration Page Link - For new users to create accounts *@
                         <li class="nav-item">
                             <NavLink class="nav-link" href="/register">
-                                <i class="fas fa-user-plus me-1"></i> Register
+                                <i class="fas fa-user-plus me-1"></i> Register @* User add icon *@
                             </NavLink>
                         </li>
                     </NotAuthorized>
@@ -66,22 +123,30 @@
     </div>
 </nav>
 
+@* 
+    COMPONENT-SPECIFIC STYLES
+    Enhances the default Bootstrap navbar appearance
+*@
 <style>
+    @* Brand styling - makes the application name stand out *@
     .navbar-brand {
-        font-weight: 600;
+        font-weight: 600; /* Semi-bold for better prominence */
     }
     
+    @* Navigation link styling - creates rounded interactive buttons *@
     .nav-link {
-        border-radius: 4px;
-        margin: 0 2px;
+        border-radius: 4px; /* Slightly rounded corners for modern look */
+        margin: 0 2px; /* Small horizontal margin between links */
     }
     
+    @* Hover effect for navigation links - subtle background change *@
     .nav-link:hover {
-        background-color: rgba(255,255,255,0.1);
+        background-color: rgba(255,255,255,0.1); /* Light white overlay on hover */
     }
     
+    @* Active link styling - highlights the current page in navigation *@
     .navbar-nav .nav-link.active {
-        background-color: rgba(255,255,255,0.2);
-        font-weight: 500;
+        background-color: rgba(255,255,255,0.2); /* More prominent background for active page */
+        font-weight: 500; /* Medium weight for active link */
     }
 </style>
