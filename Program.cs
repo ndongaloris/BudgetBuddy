@@ -12,6 +12,10 @@ using Microsoft.EntityFrameworkCore;
 using AspNet.Security.OAuth.GitHub;
 using Microsoft.AspNetCore.HttpOverrides;
 
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ================================================================
@@ -159,6 +163,17 @@ using (var scope = app.Services.CreateScope())
         logger.LogError(ex, "An error occurred seeding the DB.");
     }
 }
+
+
+// ==========================================================
+// 🔹 Global Culture Configuration
+// Description: Ensures consistent currency, date, and number
+//              formatting (always use en-US locale for $ symbol)
+// ==========================================================
+var defaultCulture = new CultureInfo("en-US");
+CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
+CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
+
 
 // ================================================================
 // 9️⃣ Run Application
